@@ -391,6 +391,21 @@ export const styles = `
     background: var(--luzia-muted);
     transform-origin: bottom left;
   }
+  /* Links in luzIA's replies: underlined in the text's own colour, so they read as links on any theme. */
+  .message a,
+  .speech-text a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.15em;
+    border-radius: 0.125rem;
+  }
+  .message a:hover,
+  .speech-text a:hover { text-decoration-thickness: 2px; }
+  .message a:focus-visible {
+    outline: 2px solid var(--luzia-accent);
+    outline-offset: 1px;
+  }
   .messages {
     margin: 0;
     padding: 0;

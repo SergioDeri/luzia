@@ -1,5 +1,6 @@
 import { failureKind, renderAlert } from './alert.ts';
 import { Conversation, type ConversationState } from './conversation.ts';
+import { renderWithLinks } from './links.ts';
 import { persistConversation, storageKey } from './persistence.ts';
 import { styles } from './styles.ts';
 
@@ -303,6 +304,8 @@ class View {
   readonly #conversation: Conversation;
   readonly #contact: () => string;
   #mode: LuziaWidgetMode = 'bubble';
+  /** The text each message (and the speech bubble) was last rendered from, so streaming only re-renders what changed. */
+  readonly #rendered = new WeakMap<Element, string>();
   #wasStreaming = false;
 
   readonly #owner: () => Promise<string | null> | null;
@@ -567,7 +570,10 @@ class View {
     this.#speech.hidden = text === '';
     this.#stage.toggleAttribute('data-saying', !this.#speech.hidden);
     // The bubble shows the reply from its beginning; the Visitor scrolls to read the rest.
-    if (this.#speechText.textContent !== text) this.#speechText.textContent = text;
+    if (this.#rendered.get(this.#speechText) !== text) {
+      this.#rendered.set(this.#speechText, text);
+      renderWithLinks(this.#speechText, text, { focusable: false });
+    }
   }
 
   #fadeSpeech(): void {
@@ -589,6 +595,7 @@ class View {
     this.#speechText.scrollTop = 0;
     this.#speech.classList.remove('leaving');
     this.#speechText.textContent = '';
+    this.#rendered.delete(this.#speechText);
   }
 
   #render(state: ConversationState): void {
@@ -603,7 +610,12 @@ class View {
         if (existing) existing.replaceWith(item);
         else this.#messages.append(item);
       }
-      if (item.textContent !== message.content) item.textContent = message.content;
+      if (this.#rendered.get(item) !== message.content) {
+        this.#rendered.set(item, message.content);
+        // luzIA's links are clickable; what the Visitor typed stays plain text.
+        if (message.role === 'assistant') renderWithLinks(item, message.content);
+        else item.textContent = message.content;
+      }
     });
     while (this.#messages.children.length > state.messages.length) this.#messages.lastElementChild?.remove();
     // Suggestions only help the Visitor start; once the conversation has begun they go away.
