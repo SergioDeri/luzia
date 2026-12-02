@@ -9,8 +9,7 @@
  * - `--luzia-border`: input and inline-panel borders
  * - `--luzia-font`: font family
  * - `--luzia-inline-height`: height of the chat in inline mode
- * - `--luzia-speech-tail-top`: how far down the speech bubble's tail points (towards luzIA's mouth)
- * - `--luzia-avatar-size`: height of luzIA's picture at the top of the chat (default: 7rem to 13rem, by screen height)
+ * - `--luzia-avatar-size`: height of luzIA's picture at the top of the chat (default: 6rem to 11rem, by screen height)
  *
  * Every control is at least 44px square (a comfortable tap target) and shows
  * a focus ring for keyboard users. Below 480px wide the bubble's chat fills
@@ -143,10 +142,9 @@ export const styles = `
     width: min(24rem, calc(100vw - 2.5rem));
     height: min(40rem, calc(100vh - 7rem));
     margin-bottom: 0.75rem;
-    /* luzIA stands in a soft light of the accent colour; it fades out before the conversation. */
-    background-color: var(--luzia-surface);
-    background-image: radial-gradient(19rem 12rem at 6.5rem 8rem, color-mix(in srgb, var(--luzia-accent) var(--luzia-glow-strength), transparent), transparent 70%);
-    background-repeat: no-repeat;
+    background: var(--luzia-surface);
+    /* luzIA's light (.stage::before) sits behind the header and stage, above this background. */
+    isolation: isolate;
     border: 1px solid color-mix(in srgb, var(--luzia-border) 70%, transparent);
     border-radius: 1.25rem;
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 24px 48px -12px rgb(0 0 0 / 0.3);
@@ -191,20 +189,42 @@ export const styles = `
   .header-icon svg { display: block; }
   .header-icon circle { fill: var(--luzia-accent); }
   .header-icon path { fill: var(--luzia-accent-contrast); }
-  /* Like a video call: luzIA's whole picture large and centred at the top, the conversation below it. */
+  /* Like a video call: luzIA's whole picture at the top, her state beside it like a name tag. */
   .stage {
+    --luzia-avatar-height: var(--luzia-avatar-size, clamp(6rem, 26vh, 11rem));
+    position: relative;
     flex: none;
     display: flex;
-    justify-content: flex-start;
-    gap: 0.75rem;
+    justify-content: center;
+    align-items: flex-end;
     padding: 0.25rem 1rem 0;
     border-bottom: 1px solid color-mix(in srgb, var(--luzia-border) 75%, transparent);
   }
+  /* She stands in a soft light of the accent colour. */
+  .stage::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    bottom: -3rem;
+    width: 22rem;
+    height: 15rem;
+    transform: translateX(-50%);
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--luzia-accent) var(--luzia-glow-strength), transparent), transparent);
+    pointer-events: none;
+  }
   /* The picture is shown whole, in its own shape (a cut-out stands on the divider line). */
   .avatar {
-    display: block;
-    height: var(--luzia-avatar-size, clamp(7rem, 30vh, 13rem));
+    display: grid;
+    grid-template-rows: 100%;
+    flex: none;
+    height: var(--luzia-avatar-height);
   }
+  /* The still picture and its talking version share one place; only one shows at a time. */
+  .avatar > * { grid-area: 1 / 1; }
+  .avatar .speaking { opacity: 0; }
+  .stage[data-talking] .avatar .speaking { opacity: 1; }
+  .stage[data-talking] .avatar:has(.speaking) .still { opacity: 0; }
   .avatar img,
   .avatar svg {
     display: block;
@@ -212,78 +232,76 @@ export const styles = `
     width: auto;
     max-width: 100%;
     object-fit: contain;
-    transition: filter 0.2s ease;
+    transform-origin: 50% 100%;
+    transition: filter 0.2s ease, transform 360ms cubic-bezier(0.23, 1, 0.32, 1);
   }
-  .avatar svg { aspect-ratio: 1; margin-bottom: 0.75rem; height: calc(100% - 0.75rem); }
+  .avatar svg { aspect-ratio: 1; margin-bottom: 0.5rem; height: calc(100% - 0.5rem); }
   /* luzIA's own icon: the star on a disc lit by the accent, not a flat white circle. */
   .avatar svg circle { fill: color-mix(in srgb, var(--luzia-accent) 12%, var(--luzia-surface)); }
-  /* luzIA stays on the left; her speech bubble appears on the right without moving her. */
-  .speech {
-    position: relative;
-    flex: 1;
-    align-self: flex-start;
-    min-width: 0;
-    margin: 0.75rem 0 0;
-    padding: 0.6rem 0.8rem;
-    border: 1px solid var(--luzia-border);
-    border-radius: 1rem;
-    background: var(--luzia-surface);
-    color: var(--luzia-text);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 10px 24px -10px rgb(0 0 0 / 0.25);
-    font-size: 0.875rem;
-    line-height: 1.45;
-    opacity: 1;
-    transition: opacity 0.4s ease;
-  }
-  .speech-text {
-    display: block;
-    max-height: calc(var(--luzia-avatar-size, clamp(7rem, 30vh, 13rem)) - 2.75rem);
-    /* Long replies scroll inside the bubble, so their beginning can be read. */
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-inline-end: 0.25rem;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-  /* The tail points back at luzIA's mouth (tune its height with --luzia-speech-tail-top). */
-  .speech::before,
-  .speech::after {
-    content: '';
-    position: absolute;
-    border-block-style: solid;
-    border-block-color: transparent;
-    border-inline-end-style: solid;
-  }
-  .speech::before {
-    top: var(--luzia-speech-tail-top, 1.6rem);
-    left: -0.6rem;
-    border-block-width: 0.45rem;
-    border-inline-end-width: 0.6rem;
-    border-inline-end-color: var(--luzia-border);
-  }
-  .speech::after {
-    top: calc(var(--luzia-speech-tail-top, 1.6rem) + 1px);
-    left: calc(-0.6rem + 1.5px);
-    border-block-width: calc(0.45rem - 1px);
-    border-inline-end-width: 0.6rem;
-    border-inline-end-color: var(--luzia-surface);
-  }
-  .speech.leaving { opacity: 0; }
-  @media (prefers-reduced-motion: reduce) {
-    .speech { transition: none; }
-  }
-  /* While a reply streams in, a soft glow follows the picture's outline. */
+  /* While the Visitor types, she leans in a little, as someone listening does. */
+  .stage[data-presence='listening'] .avatar img,
+  .stage[data-presence='listening'] .avatar svg { transform: scale(1.025) rotate(-1deg); }
+  /* Speaking (the greeting, or a reply as it streams in): a soft glow breathes along her outline. */
   .stage[data-speaking] .avatar img,
-  .stage[data-speaking] .avatar svg {
+  .stage[data-speaking] .avatar svg,
+  .stage[data-greeting] .avatar img,
+  .stage[data-greeting] .avatar svg {
     filter: drop-shadow(0 0 6px var(--luzia-accent));
     animation: luzia-speaking 1.4s ease-in-out infinite;
   }
   @keyframes luzia-speaking {
     50% { filter: drop-shadow(0 0 14px var(--luzia-accent)); }
   }
+  /* Her state, like the name tag in a video call: a dot that is lit while she is busy. */
+  /* Centred under her, on the divider line, like the name tag in a video call. */
+  .presence {
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    bottom: 0;
+    transform: translate(-50%, 50%);
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    max-width: calc(100% - 2rem);
+    padding: 0.3rem 0.7rem 0.3rem 0.55rem;
+    border-radius: 999px;
+    background: var(--luzia-surface);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 0 0 1px color-mix(in srgb, var(--luzia-border) 60%, transparent);
+    color: color-mix(in srgb, var(--luzia-text) 72%, transparent);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .presence-dot {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: #16a34a;
+    box-shadow: 0 0 0 3px color-mix(in srgb, #16a34a 18%, transparent);
+    transition: background-color 200ms ease, box-shadow 200ms ease;
+  }
+  .stage:not([data-presence='idle']) .presence-dot {
+    background: var(--luzia-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--luzia-accent) 22%, transparent);
+    animation: luzia-pulse 1.2s ease-in-out infinite;
+  }
+  .stage:not([data-presence='idle']) .presence-text { color: var(--luzia-text); }
+  @keyframes luzia-pulse {
+    50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--luzia-accent) 8%, transparent); }
+  }
   @media (prefers-reduced-motion: reduce) {
+    .avatar img, .avatar svg { transition: filter 0.2s ease; transform: none !important; }
     .stage[data-speaking] .avatar img,
-    .stage[data-speaking] .avatar svg { animation: none; }
+    .stage[data-speaking] .avatar svg,
+    .stage[data-greeting] .avatar img,
+    .stage[data-greeting] .avatar svg,
+    .stage:not([data-presence='idle']) .presence-dot { animation: none; }
+    /* A moving mouth is motion too: the still picture stays. */
+    .stage[data-talking] .avatar .speaking { opacity: 0; }
+    .stage[data-talking] .avatar:has(.speaking) .still { opacity: 1; }
   }
   .title { margin: 0; font-size: 0.95rem; font-weight: 650; letter-spacing: -0.01em; }
   .new-conversation,
@@ -364,11 +382,11 @@ export const styles = `
     display: flex;
     flex-direction: column;
     gap: 0.375rem;
-    padding: 1rem 1rem 0.75rem;
+    /* Room at the top for luzIA's name tag, which sits on the divider line. */
+    padding: 1.5rem 1rem 0.75rem;
     overflow-y: auto;
   }
-  .body,
-  .speech-text {
+  .body {
     scrollbar-width: thin;
     scrollbar-color: color-mix(in srgb, var(--luzia-text) 22%, transparent) transparent;
   }
@@ -391,17 +409,37 @@ export const styles = `
     background: var(--luzia-muted);
     transform-origin: bottom left;
   }
+  /* Before her reply starts, luzIA thinks in her own message: three dots that rise in turn. */
+  .message[data-thinking] {
+    display: flex;
+    gap: 0.3rem;
+    padding-block: 0.85rem;
+  }
+  .message[data-thinking] .dot {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--luzia-text) 45%, transparent);
+    animation: luzia-think 1.1s ease-in-out infinite;
+  }
+  .message[data-thinking] .dot:nth-child(2) { animation-delay: 160ms; }
+  .message[data-thinking] .dot:nth-child(3) { animation-delay: 320ms; }
+  @keyframes luzia-think {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.55; }
+    30% { transform: translateY(-3px); opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .message[data-thinking] .dot { animation: luzia-fade 1.1s ease-in-out infinite alternate; }
+  }
   /* Links in luzIA's replies: underlined in the text's own colour, so they read as links on any theme. */
-  .message a,
-  .speech-text a {
+  .message a {
     color: inherit;
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 0.15em;
     border-radius: 0.125rem;
   }
-  .message a:hover,
-  .speech-text a:hover { text-decoration-thickness: 2px; }
+  .message a:hover { text-decoration-thickness: 2px; }
   .message a:focus-visible {
     outline: 2px solid var(--luzia-accent);
     outline-offset: 1px;
@@ -427,7 +465,7 @@ export const styles = `
   .message[data-role='user'] + .message[data-role='assistant'] { margin-top: 0.375rem; }
   .greeting:not([hidden]) + .messages:not(:empty) { margin-top: 0.375rem; }
   /* Each new message rises into place once. */
-  .message { animation: luzia-rise 260ms var(--luzia-ease-out); }
+  .greeting, .message { animation: luzia-rise 260ms var(--luzia-ease-out); }
   @keyframes luzia-rise {
     from { opacity: 0; transform: translateY(6px) scale(0.98); }
   }
@@ -467,7 +505,7 @@ export const styles = `
   }
   .suggestion:active { transform: scale(0.97); }
   @media (prefers-reduced-motion: reduce) {
-    .message, .suggestions li { animation-name: luzia-fade; }
+    .greeting, .message, .suggestions li { animation-name: luzia-fade; }
     .suggestion:active { transform: none; }
   }
   .alert {
@@ -552,9 +590,8 @@ export const styles = `
     @supports (height: 100dvh) {
       .panel { height: var(--luzia-viewport-height, 100dvh); }
     }
-    /* With the keyboard open there is little room: a smaller picture keeps the speech bubble and the last messages in view. */
-    :host([data-keyboard]) .avatar { height: min(var(--luzia-avatar-size, 6rem), 6rem); }
-    :host([data-keyboard]) .speech-text { max-height: 4.5rem; }
+    /* With the keyboard open there is little room: a smaller picture keeps the last messages in view. */
+    :host([data-keyboard]) .stage { --luzia-avatar-height: 4.5rem; }
     /* Inline, the chat stays in the page but never taller than the screen. */
     :host([mode='inline']) .panel { height: min(var(--luzia-inline-height), 85vh); }
     .composer { margin-bottom: max(0.75rem, env(safe-area-inset-bottom)); }

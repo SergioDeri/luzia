@@ -77,19 +77,16 @@ describe("links in luzIA's replies", () => {
     expect(root.querySelector('.message[data-role="user"] a')).toBeNull();
   });
 
-  it('makes links clickable in the speech bubble too, leaving keyboard users the ones in the history', async () => {
+  it('makes links clickable while the reply is still streaming in', async () => {
     const host = document.createElement('luzia-widget');
     host.setAttribute('endpoint', '/api/luzia');
-    host.setAttribute('avatar', '/me.png');
     host.setAttribute('mode', 'inline');
     document.body.append(host);
     const widget = visitor(host);
     widget.type('Where?');
     await widget.click('Send');
     const reply = await server.nextReply();
-    await reply.push('At https://example.com');
-    const link = host.shadowRoot!.querySelector<HTMLAnchorElement>('.speech-text a');
-    expect(link?.getAttribute('href')).toBe('https://example.com/');
-    expect(link?.tabIndex).toBe(-1);
+    await reply.push('At https://example.com and');
+    expect(links(host.shadowRoot!)).toEqual([{ text: 'https://example.com', href: 'https://example.com/' }]);
   });
 });

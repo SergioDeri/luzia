@@ -91,7 +91,7 @@ describe('<LuziaWidget>', () => {
     });
     await widget.click('Ask luzIA about me');
 
-    expect(widget.speechBubble()).toBe('Hi! Ask me anything about Jamie.');
+    expect(widget.greeting()).toBe('Hi! Ask me anything about Jamie.');
     expect(widget.suggestedQuestions()).toEqual(['What role is Jamie looking for?', 'Is Jamie open to remote work?']);
 
     await widget.click('Is Jamie open to remote work?');
@@ -123,10 +123,11 @@ describe('<LuziaWidget>', () => {
     expect(widget.isChatOpen()).toBe(true);
   });
 
-  it("shows the Owner's avatar from the avatar prop", async () => {
-    const widget = await renderWidget({ endpoint: '/api/luzia', mode: 'inline', avatar: '/me.jpg' });
+  it("shows the Owner's avatar, and its talking version, from the avatar props", async () => {
+    const widget = await renderWidget({ endpoint: '/api/luzia', mode: 'inline', avatar: '/me.jpg', avatarSpeaking: '/me.gif' });
 
     expect(widget.avatar()?.image).toBe('/me.jpg');
+    expect(widget.avatar()?.talkingImage).toBe('/me.gif');
   });
 
   it('applies theme custom properties passed through the style prop', async () => {

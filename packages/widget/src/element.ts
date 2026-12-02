@@ -44,6 +44,13 @@ export interface LuziaWidgetConfig {
    */
   avatar?: string;
   /**
+   * URL of an animated version of `avatar` (a GIF, animated WebP or APNG,
+   * e.g. the Owner's picture moving its mouth), shown in its place while
+   * luzIA talks: as she says the greeting and while a reply streams in. Same
+   * size and framing as `avatar`, so one turns into the other in place.
+   */
+  avatarSpeaking?: string;
+  /**
    * Text on the floating pill that opens the chat (bubble mode), e.g.
    * `Pregúntale a luzIA sobre mí`. Default: `Ask luzIA about me`.
    */
@@ -85,8 +92,25 @@ function lookUpOwner(endpoint: string): Promise<string | null> {
     .catch(() => null);
 }
 
-/** How long the speech bubble stays after the mouse leaves it. */
-const SPEECH_AFTER_HOVER_MS = 500;
+/** luzIA thinking, in her reply before it starts (decorative: the log is busy meanwhile). */
+const THINKING_DOTS = '<span class="dot" aria-hidden="true"></span>'.repeat(3);
+
+/** How long luzIA glows as she says the greeting. */
+const GREETING_GLOW_MS = 1_400;
+
+/** What luzIA is doing, shown beside her picture like a name tag in a video call. */
+type Presence = 'idle' | 'listening' | 'thinking' | 'replying';
+
+function presenceLabel(presence: Presence): string {
+  const spanish = (document.documentElement.lang || navigator.language || 'en').toLowerCase().startsWith('es');
+  const labels: Record<Presence, [string, string]> = {
+    idle: ['En línea', 'Online'],
+    listening: ['Escuchando…', 'Listening…'],
+    thinking: ['Pensando…', 'Thinking…'],
+    replying: ['Respondiendo…', 'Replying…'],
+  };
+  return labels[presence][spanish ? 0 : 1];
+}
 
 /** The floating pill's text when the Owner sets none (or an empty one). */
 const DEFAULT_BUBBLE_LABEL = 'Ask luzIA about me';
@@ -115,9 +139,9 @@ const TEMPLATE = `
         </svg>
       </button>
     </header>
-    <div class="stage">
-      <span class="avatar" aria-hidden="true"></span>
-      <p class="speech" aria-hidden="true" hidden><span class="speech-text"></span></p>
+    <div class="stage" aria-hidden="true">
+      <span class="avatar"></span>
+      <span class="presence"><span class="presence-dot"></span><span class="presence-text"></span></span>
     </div>
     <div class="body">
       <p class="greeting" hidden></p>
@@ -215,6 +239,14 @@ export class LuziaWidgetElement extends BaseElement implements LuziaWidgetConfig
     this.setAttribute('avatar', value);
   }
 
+  get avatarSpeaking(): string {
+    return this.getAttribute('avatar-speaking') ?? '';
+  }
+
+  set avatarSpeaking(value: string) {
+    this.setAttribute('avatar-speaking', value);
+  }
+
   /** The floating pill's text; without one (or with an empty one), `Ask luzIA about me`. */
   get bubbleLabel(): string {
     return this.getAttribute('bubble-label')?.trim() || DEFAULT_BUBBLE_LABEL;
@@ -225,7 +257,7 @@ export class LuziaWidgetElement extends BaseElement implements LuziaWidgetConfig
   }
 
   static get observedAttributes(): string[] {
-    return ['greeting', 'suggested-questions', 'mode', 'avatar', 'bubble-label'];
+    return ['greeting', 'suggested-questions', 'mode', 'avatar', 'avatar-speaking', 'bubble-label'];
   }
 
   connectedCallback(): void {
@@ -276,24 +308,17 @@ class View {
   readonly #greeting: HTMLElement;
   readonly #avatar: HTMLElement;
   readonly #stage: HTMLElement;
-  readonly #speech: HTMLElement;
-  readonly #speechText: HTMLElement;
-  /**
-   * What luzIA is "saying" in the speech bubble, kept out of the history until
-   * it ends: a reply (its index in the conversation) or the greeting.
-   */
-  #speaking: number | 'greeting' | null = null;
+  readonly #presence: HTMLElement;
   #greetingText = '';
+  /** Whether luzIA has said this conversation's greeting (it shows once said, or over a restored conversation). */
+  #greetingSaid = false;
+  /** luzIA glows for a moment as she says the greeting. */
+  #greetingGlow: ReturnType<typeof setTimeout> | undefined;
   readonly #host: HTMLElement;
   /** Stops following the visible area of the screen (see {@link View.#followViewport}). */
   #unfollowViewport: (() => void) | null = null;
   /** luzIA greets once per conversation: when the chat first shows, and again after "Restart conversation". */
   #greeted = false;
-  #speechTimer: ReturnType<typeof setTimeout> | undefined;
-  /** While the mouse is over the bubble, it stays (the Visitor may be reading or scrolling it). */
-  #speechHovered = false;
-  /** Once the mouse has been over the bubble and left, it goes soon after (the Visitor has seen it). */
-  #speechVisited = false;
   readonly #messages: HTMLOListElement;
   readonly #announcer: HTMLElement;
   readonly #suggestions: HTMLUListElement;
@@ -304,7 +329,7 @@ class View {
   readonly #conversation: Conversation;
   readonly #contact: () => string;
   #mode: LuziaWidgetMode = 'bubble';
-  /** The text each message (and the speech bubble) was last rendered from, so streaming only re-renders what changed. */
+  /** The text each message was last rendered from, so streaming only re-renders what changed. */
   readonly #rendered = new WeakMap<Element, string>();
   #wasStreaming = false;
 
@@ -328,19 +353,7 @@ class View {
     this.#greeting = root.querySelector('.greeting')!;
     this.#avatar = root.querySelector('.avatar')!;
     this.#stage = root.querySelector('.stage')!;
-    this.#speech = root.querySelector('.speech')!;
-    this.#speechText = root.querySelector('.speech-text')!;
-    this.#speech.addEventListener('mouseenter', () => {
-      this.#speechHovered = true;
-      this.#speechVisited = true;
-      clearTimeout(this.#speechTimer);
-      this.#speechTimer = undefined;
-      this.#speech.classList.remove('leaving');
-    });
-    this.#speech.addEventListener('mouseleave', () => {
-      this.#speechHovered = false;
-      this.#render(this.#conversation.state);
-    });
+    this.#presence = root.querySelector('.presence-text')!;
     this.#messages = root.querySelector('.messages')!;
     this.#announcer = root.querySelector('.announcer')!;
     this.#suggestions = root.querySelector('.suggestions')!;
@@ -360,6 +373,7 @@ class View {
     root.querySelector('.new-conversation')!.addEventListener('click', () => {
       conversation.reset();
       this.#greeted = false;
+      this.#greetingSaid = false;
       this.#greet();
       this.#input.focus();
     });
@@ -367,6 +381,8 @@ class View {
       event.preventDefault();
       this.#submit();
     });
+    // While the Visitor types, luzIA listens.
+    this.#input.addEventListener('input', () => this.#updatePresence(this.#conversation.state));
     this.#input.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
         event.preventDefault();
@@ -380,7 +396,7 @@ class View {
 
   /** Applies the Owner's options; called on mount and whenever one changes. */
   configure(options: ViewOptions): void {
-    this.#showAvatar(options.avatar.trim());
+    this.#showAvatar(options.avatar.trim(), options.avatarSpeaking.trim());
     // The visible text is also the button's name, so voice control users can say what they see.
     this.#bubble.setAttribute('aria-label', options.bubbleLabel);
     this.#bubble.querySelector('.bubble-text')!.textContent = options.bubbleLabel;
@@ -438,7 +454,7 @@ class View {
   /**
    * On a phone the chat fills the screen, but an on-screen keyboard covers its
    * lower part and the browser scrolls the page under it, pushing luzIA's
-   * picture and speech bubble out of view. While the chat is open it follows
+   * picture and the latest messages out of view. While the chat is open it follows
    * the part of the screen that is actually visible (`visualViewport`), and
    * marks the host with `data-keyboard` so the picture gets smaller.
    */
@@ -469,15 +485,19 @@ class View {
     this.#host.removeAttribute('data-keyboard');
   }
 
-  /** luzIA says the greeting in the bubble when a conversation starts empty (never over a restored one). */
+  /** luzIA says the greeting when a conversation starts empty (a restored one already has it at the top). */
   #greet(): void {
     if (this.#greeted || this.#panel.hidden) return;
     this.#greeted = true;
     const say = () => {
       if (!this.#greetingText || this.#panel.hidden || this.#conversation.state.messages.length > 0) return;
-      this.#stopSpeaking();
-      this.#speaking = 'greeting';
-      this.#showSpeech(this.#greetingText);
+      this.#greetingSaid = true;
+      clearTimeout(this.#greetingGlow);
+      this.#stage.toggleAttribute('data-greeting', true);
+      this.#greetingGlow = setTimeout(() => {
+        this.#stage.removeAttribute('data-greeting');
+        this.#updatePresence(this.#conversation.state);
+      }, GREETING_GLOW_MS);
       this.#render(this.#conversation.state);
     };
     const lookup = this.#owner();
@@ -494,19 +514,28 @@ class View {
     });
   }
 
-  /** The Owner's image at the top of the chat, or luzIA's icon. Decorative: the title already says "luzIA". */
-  #showAvatar(url: string): void {
-    const current = this.#avatar.querySelector('img')?.getAttribute('src') ?? null;
-    if (url && current === url) return;
-    if (!url && current === null && this.#avatar.firstChild) return;
-    if (url) {
-      const image = document.createElement('img');
-      image.src = url;
-      image.alt = '';
-      this.#avatar.replaceChildren(image);
-    } else {
+  /**
+   * The Owner's image at the top of the chat, or luzIA's icon, and the
+   * animated version shown while she talks, if any. Both stay loaded, stacked
+   * in place, so switching between them never flickers. Decorative: the title
+   * already says "luzIA".
+   */
+  #showAvatar(url: string, speakingUrl: string): void {
+    const key = `${url}\n${url ? speakingUrl : ''}`;
+    if (this.#avatar.dataset.shown === key) return;
+    this.#avatar.dataset.shown = key;
+    if (!url) {
       this.#avatar.innerHTML = LUZIA_ICON;
+      return;
     }
+    const image = (src: string, className: string) => {
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = '';
+      img.className = className;
+      return img;
+    };
+    this.#avatar.replaceChildren(image(url, 'still'), ...(speakingUrl ? [image(speakingUrl, 'speaking')] : []));
   }
 
   /** Sends what the Visitor typed; focus stays in (or returns to) the message box, since Send disables while streaming. */
@@ -532,70 +561,21 @@ class View {
   }
 
   /**
-   * Like a video call, luzIA "says" each reply in a bubble over the picture as
-   * it streams in; it stays a few seconds after it ends, then fades and the
-   * reply takes its place in the history. A new question, an error or a reset
-   * moves it to the history at once; a restored conversation never uses it.
-   * The bubble is decorative: the status region announces each reply.
+   * Like someone on a video call, luzIA shows she is there: she leans in while
+   * the Visitor types, thinks before a reply (dots in her message), and glows
+   * while it streams in. Her state is named beside the picture. All of it is
+   * decorative: the status region announces each finished reply.
    */
-  #updateSpeech(state: ConversationState, streaming: boolean): void {
-    const last = state.messages.length - 1;
-    const lastIsReply = state.messages[last]?.role === 'assistant';
-    if (streaming && lastIsReply) {
-      if (this.#speaking !== last) this.#stopSpeaking();
-      this.#speaking = last;
-      clearTimeout(this.#speechTimer);
-      this.#showSpeech(state.messages[last]!.content);
-    } else if (this.#speaking !== null) {
-      const greeting = this.#speaking === 'greeting';
-      // The greeting stays until the Visitor says something; a reply until another one starts.
-      const stillSaying = greeting ? state.messages.length === 0 : this.#speaking === last && state.status === 'idle';
-      if (!stillSaying) this.#stopSpeaking();
-      else if (this.#speechTimer === undefined && !this.#speechHovered) {
-        const text = greeting ? this.#greetingText : state.messages[last]!.content;
-        const delay = this.#speechVisited ? SPEECH_AFTER_HOVER_MS : Math.min(10_000, 4_000 + text.length * 40);
-        this.#speechTimer = setTimeout(() => this.#fadeSpeech(), delay);
-      }
-    }
-    // What is being said stays out of the history until the bubble is gone.
-    [...this.#messages.children].forEach((item, index) => {
-      (item as HTMLElement).hidden = index === this.#speaking;
-    });
-    this.#greeting.hidden = !this.#greetingText || this.#speaking === 'greeting';
-  }
-
-  #showSpeech(text: string): void {
-    this.#speech.classList.remove('leaving');
-    // Nothing to say yet (the reply hasn't started): no empty bubble.
-    this.#speech.hidden = text === '';
-    this.#stage.toggleAttribute('data-saying', !this.#speech.hidden);
-    // The bubble shows the reply from its beginning; the Visitor scrolls to read the rest.
-    if (this.#rendered.get(this.#speechText) !== text) {
-      this.#rendered.set(this.#speechText, text);
-      renderWithLinks(this.#speechText, text, { focusable: false });
-    }
-  }
-
-  #fadeSpeech(): void {
-    this.#speech.classList.add('leaving');
-    this.#speechTimer = setTimeout(() => {
-      this.#stopSpeaking();
-      this.#render(this.#conversation.state);
-    }, 400);
-  }
-
-  #stopSpeaking(): void {
-    clearTimeout(this.#speechTimer);
-    this.#speechTimer = undefined;
-    this.#speaking = null;
-    this.#speech.hidden = true;
-    this.#speechHovered = false;
-    this.#speechVisited = false;
-    this.#stage.removeAttribute('data-saying');
-    this.#speechText.scrollTop = 0;
-    this.#speech.classList.remove('leaving');
-    this.#speechText.textContent = '';
-    this.#rendered.delete(this.#speechText);
+  #updatePresence(state: ConversationState): void {
+    const last = state.messages.at(-1);
+    let presence: Presence = 'idle';
+    if (state.status === 'streaming') presence = last?.role === 'assistant' && last.content ? 'replying' : 'thinking';
+    else if (this.#input.value.trim() && !this.#input.disabled) presence = 'listening';
+    this.#stage.dataset.presence = presence;
+    // Her mouth moves while words come out: the greeting, or a reply as it streams in (not while she thinks).
+    this.#stage.toggleAttribute('data-talking', presence === 'replying' || this.#stage.hasAttribute('data-greeting'));
+    const label = presenceLabel(presence);
+    if (this.#presence.textContent !== label) this.#presence.textContent = label;
   }
 
   #render(state: ConversationState): void {
@@ -610,10 +590,13 @@ class View {
         if (existing) existing.replaceWith(item);
         else this.#messages.append(item);
       }
+      // A reply that hasn't started yet: luzIA is thinking.
+      item.toggleAttribute('data-thinking', message.role === 'assistant' && message.content === '');
       if (this.#rendered.get(item) !== message.content) {
         this.#rendered.set(item, message.content);
         // luzIA's links are clickable; what the Visitor typed stays plain text.
-        if (message.role === 'assistant') renderWithLinks(item, message.content);
+        if (message.role === 'assistant' && message.content === '') item.innerHTML = THINKING_DOTS;
+        else if (message.role === 'assistant') renderWithLinks(item, message.content);
         else item.textContent = message.content;
       }
     });
@@ -621,7 +604,12 @@ class View {
     // Suggestions only help the Visitor start; once the conversation has begun they go away.
     this.#suggestions.hidden = state.messages.length > 0 || this.#suggestions.children.length === 0;
     const streaming = state.status === 'streaming';
-    this.#updateSpeech(state, streaming);
+    this.#greeting.hidden = !this.#greetingText || (state.messages.length === 0 && !this.#greetingSaid);
+    // The greeting's glow ends as soon as the Visitor speaks.
+    if (state.messages.length > 0 && this.#stage.hasAttribute('data-greeting')) {
+      clearTimeout(this.#greetingGlow);
+      this.#stage.removeAttribute('data-greeting');
+    }
     this.#body.scrollTop = this.#body.scrollHeight;
 
     // Like a video call: luzIA's avatar lights up while the reply comes in.
@@ -637,5 +625,6 @@ class View {
     this.#send.disabled = streaming || conversationOver;
     // A message that got no reply is given back for editing or resending (see ConversationState.unsent).
     if (state.unsent !== null && !conversationOver && !this.#input.value) this.#input.value = state.unsent;
+    this.#updatePresence(state);
   }
 }

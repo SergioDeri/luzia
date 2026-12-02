@@ -100,16 +100,30 @@ export function visitor(host: Element) {
       return panel !== null && !panel.hidden;
     },
     chatTitle: () => chat()?.querySelector('h2')?.textContent ?? null,
-    /** luzIA's avatar at the top of the chat (like a video call): the Owner's image (its URL) or luzIA's icon. */
-    avatar: (): { image: string | null; decorative: boolean; speaking: boolean } | null => {
+    /**
+     * luzIA's avatar at the top of the chat (like a video call): the Owner's
+     * image (its URL) or luzIA's icon; whether it glows (speaking); and, when
+     * the Owner set a talking version (`avatar-speaking`), its URL and whether
+     * it is the one on screen (her mouth moving).
+     */
+    avatar: (): {
+      image: string | null;
+      decorative: boolean;
+      speaking: boolean;
+      talkingImage: string | null;
+      mouthMoving: boolean;
+    } | null => {
       const stage = chat()?.querySelector<HTMLElement>('.stage');
       const avatar = stage?.querySelector<HTMLElement>('.avatar');
       if (!stage || !avatar || stage.hidden) return null;
-      const image = avatar.querySelector('img');
+      const image = avatar.querySelector('img.still');
+      const talking = avatar.querySelector('img.speaking');
       return {
         image: image?.getAttribute('src') ?? null,
-        decorative: avatar.getAttribute('aria-hidden') === 'true' || image?.getAttribute('alt') === '',
-        speaking: stage.hasAttribute('data-speaking'),
+        decorative: stage.getAttribute('aria-hidden') === 'true' || image?.getAttribute('alt') === '',
+        speaking: stage.hasAttribute('data-speaking') || stage.hasAttribute('data-greeting'),
+        talkingImage: talking?.getAttribute('src') ?? null,
+        mouthMoving: talking !== null && stage.hasAttribute('data-talking'),
       };
     },
     /** Whether the avatar comes before the conversation in the chat (on top of it). */
@@ -133,25 +147,18 @@ export function visitor(host: Element) {
       await settle();
     },
     messageBoxValue: () => messageBox().value,
-    /** The conversation as rendered: who said what, in order. */
-    /** The text in luzIA's speech bubble over the picture, or `null` when there is none on screen. */
-    speechBubble: (): string | null => {
-      const bubble = chat()?.querySelector<HTMLElement>('.speech');
-      return bubble && isOnScreen(bubble) ? (bubble.textContent ?? '') : null;
+    /**
+     * luzIA's state, named beside her picture like a name tag in a video call
+     * ("Online", "Listening…", "Thinking…", "Replying…"), or `null` when not on screen.
+     */
+    presence: (): string | null => {
+      const tag = chat()?.querySelector<HTMLElement>('.presence');
+      return tag && isOnScreen(tag) ? (tag.textContent?.trim() ?? '') : null;
     },
-    /** Moves the mouse into (or out of) luzIA's speech bubble. */
-    hoverSpeechBubble: (inside = true) => {
-      const bubble = chat()?.querySelector('.speech');
-      if (!bubble) throw new Error('No speech bubble.');
-      bubble.dispatchEvent(new MouseEvent(inside ? 'mouseenter' : 'mouseleave'));
-    },
-    /** Whether the Visitor can scroll the bubble's text when it doesn't fit. */
-    speechBubbleScrolls: (): boolean => {
-      const text = chat()?.querySelector('.speech-text');
-      return Boolean(text && ['auto', 'scroll'].includes(getComputedStyle(text).overflowY));
-    },
-    /** Whether the speech bubble is hidden from screen readers (replies are announced by the status region). */
-    speechBubbleIsDecorative: (): boolean => chat()?.querySelector('.speech')?.getAttribute('aria-hidden') === 'true',
+    /** Whether luzIA's presence (picture and state) is hidden from screen readers (replies are announced by the status region). */
+    presenceIsDecorative: (): boolean => chat()?.querySelector('.stage')?.getAttribute('aria-hidden') === 'true',
+    /** Whether luzIA is thinking in her reply before it starts (the three dots), in the history. */
+    isThinking: (): boolean => Boolean(chat()?.querySelector('.message[data-role="assistant"][data-thinking]')),
     /** The conversation as the Visitor sees it in the history below the picture (messages on screen only). */
     visibleTranscript: () =>
       [...root().querySelectorAll<HTMLElement>('[data-role]')].filter(isOnScreen).map((el) => ({

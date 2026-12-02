@@ -27,15 +27,15 @@ afterEach(() => {
 });
 
 describe('greeting said by luzIA', () => {
-  it('says the greeting in the speech bubble when the chat opens, then keeps it in the history', async () => {
+  it('says the greeting at the top of the conversation when the chat opens, glowing for a moment as she says it', async () => {
     const widget = mountWidget({ greeting: 'Hi! Ask me anything about Jamie.' });
     await widget.click('Ask luzIA about me');
 
-    expect(widget.speechBubble()).toBe('Hi! Ask me anything about Jamie.');
-    expect(widget.greeting()).toBeNull();
+    expect(widget.greeting()).toBe('Hi! Ask me anything about Jamie.');
+    expect(widget.avatar()?.speaking).toBe(true);
 
-    await vi.advanceTimersByTimeAsync(12_000);
-    expect(widget.speechBubble()).toBeNull();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(widget.avatar()?.speaking).toBe(false);
     expect(widget.greeting()).toBe('Hi! Ask me anything about Jamie.');
   });
 
@@ -43,7 +43,7 @@ describe('greeting said by luzIA', () => {
     const widget = mountWidget();
     await widget.click('Ask luzIA about me');
 
-    expect(widget.speechBubble()).toMatch(/I’m luzIA, an AI agent that answers questions about/);
+    expect(widget.greeting()).toMatch(/I’m luzIA, an AI agent that answers questions about/);
   });
 
   it('greets with the Owner’s name when the server shares it', async () => {
@@ -51,7 +51,7 @@ describe('greeting said by luzIA', () => {
     const widget = mountWidget();
     await widget.click('Ask luzIA about me');
 
-    expect(widget.speechBubble()).toMatch(/I’m luzIA, an AI agent that answers questions about Sergio Deri:/);
+    expect(widget.greeting()).toMatch(/I’m luzIA, an AI agent that answers questions about Sergio Deri:/);
     expect(server.ownerRequests).toEqual(['/api/luzia']);
   });
 
@@ -61,7 +61,7 @@ describe('greeting said by luzIA', () => {
     const widget = mountWidget();
     await widget.click('Ask luzIA about me');
 
-    expect(widget.speechBubble()).toMatch(/Soy luzIA, una IA que responde preguntas sobre Sergio Deri:/);
+    expect(widget.greeting()).toMatch(/Soy luzIA, una IA que responde preguntas sobre Sergio Deri:/);
   });
 
   it('does not ask the server when the Owner wrote their own greeting', async () => {
@@ -69,7 +69,7 @@ describe('greeting said by luzIA', () => {
     const widget = mountWidget({ greeting: 'Hello!' });
     await widget.click('Ask luzIA about me');
 
-    expect(widget.speechBubble()).toBe('Hello!');
+    expect(widget.greeting()).toBe('Hello!');
     expect(server.ownerRequests).toEqual([]);
   });
 
@@ -78,14 +78,14 @@ describe('greeting said by luzIA', () => {
     const widget = mountWidget();
     await widget.click('Ask luzIA about me');
 
-    expect(widget.speechBubble()).toMatch(/Soy luzIA, una IA que responde preguntas sobre/);
+    expect(widget.greeting()).toMatch(/Soy luzIA, una IA que responde preguntas sobre/);
   });
 
   it('says nothing when the Owner turns the greeting off with an empty greeting', async () => {
     const widget = mountWidget({ greeting: '' });
     await widget.click('Ask luzIA about me');
 
-    expect(widget.speechBubble()).toBeNull();
+    expect(widget.greeting()).toBeNull();
     expect(widget.greeting()).toBeNull();
   });
 
@@ -102,7 +102,9 @@ describe('greeting said by luzIA', () => {
 
     await widget.click('Restart conversation');
 
-    expect(widget.speechBubble()).toBe('Hello!');
+    expect(widget.transcript()).toEqual([]);
+    expect(widget.greeting()).toBe('Hello!');
+    expect(widget.avatar()?.speaking).toBe(true);
   });
 
   it('does not greet over a conversation restored after a reload', async () => {
@@ -119,10 +121,12 @@ describe('greeting said by luzIA', () => {
     const again = mountWidget({ greeting: 'Hello!' });
     await again.click('Ask luzIA about me');
 
-    expect(again.speechBubble()).toBeNull();
+    // The greeting is already at the top of the restored conversation; luzIA doesn't say it again.
+    expect(again.greeting()).toBe('Hello!');
+    expect(again.avatar()?.speaking).toBe(false);
   });
 
-  it('moves the greeting to the history at once when the Visitor asks something', async () => {
+  it('keeps the greeting at the top of the conversation when the Visitor asks something', async () => {
     const widget = mountWidget({ greeting: 'Hello!' });
     await widget.click('Ask luzIA about me');
 

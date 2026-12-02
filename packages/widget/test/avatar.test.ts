@@ -72,3 +72,47 @@ describe('avatar at the top of the chat, like a video call', () => {
     expect(widget.avatar()?.speaking).toBe(false);
   });
 });
+
+describe('talking version of the avatar', () => {
+  async function ask(widget: ReturnType<typeof mountWidget>) {
+    widget.type('What does she do?');
+    await widget.click('Send');
+    return server.nextReply();
+  }
+
+  it('moves her mouth while the reply streams in, not while she thinks, and stops when it ends', async () => {
+    const widget = mountWidget({ avatar: '/me.png', 'avatar-speaking': '/me-talking.gif', greeting: '' });
+    await widget.click('Ask luzIA about me');
+    expect(widget.avatar()).toMatchObject({ image: '/me.png', talkingImage: '/me-talking.gif', mouthMoving: false });
+
+    const reply = await ask(widget);
+    expect(widget.avatar()?.mouthMoving).toBe(false);
+
+    await reply.push('She builds ');
+    expect(widget.avatar()?.mouthMoving).toBe(true);
+
+    await reply.end();
+    expect(widget.avatar()?.mouthMoving).toBe(false);
+  });
+
+  it('moves her mouth as she says the greeting', async () => {
+    const widget = mountWidget({ avatar: '/me.png', 'avatar-speaking': '/me-talking.gif', greeting: 'Hello!' });
+    await widget.click('Ask luzIA about me');
+    expect(widget.avatar()?.mouthMoving).toBe(true);
+
+    await new Promise((resolve) => setTimeout(resolve, 1_600));
+    expect(widget.avatar()?.mouthMoving).toBe(false);
+  });
+
+  it('follows changes to the talking version, and needs the still picture', async () => {
+    const widget = mountWidget({ avatar: '/me.png' });
+    await widget.click('Ask luzIA about me');
+    expect(widget.avatar()?.talkingImage).toBeNull();
+
+    (widget.host as HTMLElement & { avatarSpeaking: string }).avatarSpeaking = '/me-talking.gif';
+    expect(widget.avatar()?.talkingImage).toBe('/me-talking.gif');
+
+    widget.host.removeAttribute('avatar');
+    expect(widget.avatar()).toMatchObject({ image: null, talkingImage: null });
+  });
+});

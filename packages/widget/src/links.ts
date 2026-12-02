@@ -41,7 +41,7 @@ function hrefFor(address: string): string | null {
   }
 }
 
-function anchor(text: string, href: string, focusable: boolean): HTMLAnchorElement {
+function anchor(text: string, href: string): HTMLAnchorElement {
   const link = document.createElement('a');
   link.href = href;
   link.textContent = text;
@@ -49,17 +49,11 @@ function anchor(text: string, href: string, focusable: boolean): HTMLAnchorEleme
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
   }
-  // Inside a decorative copy (the speech bubble) the link still works by mouse or touch,
-  // but keyboard and screen-reader users reach it in the history instead.
-  if (!focusable) link.tabIndex = -1;
   return link;
 }
 
-/**
- * Replaces `target`'s content with `text`, its links made clickable. Pass
- * `focusable: false` for a copy hidden from assistive technology.
- */
-export function renderWithLinks(target: HTMLElement, text: string, { focusable = true } = {}): void {
+/** Replaces `target`'s content with `text`, its links made clickable. */
+export function renderWithLinks(target: HTMLElement, text: string): void {
   const nodes: Node[] = [];
   let last = 0;
   for (const match of text.matchAll(LINKS)) {
@@ -69,13 +63,13 @@ export function renderWithLinks(target: HTMLElement, text: string, { focusable =
     let link: HTMLAnchorElement | null = null;
     if (label !== undefined && markdownHref !== undefined) {
       const href = hrefFor(markdownHref);
-      if (href) link = anchor(label, href, focusable);
+      if (href) link = anchor(label, href);
     } else if (web !== undefined) {
       shown = trimAddress(web);
       const href = hrefFor(shown);
-      if (href) link = anchor(shown, href, focusable);
+      if (href) link = anchor(shown, href);
     } else if (email !== undefined) {
-      link = anchor(email, `mailto:${email}`, focusable);
+      link = anchor(email, `mailto:${email}`);
     }
     if (!link) continue;
     if (start > last) nodes.push(document.createTextNode(text.slice(last, start)));

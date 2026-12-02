@@ -142,8 +142,8 @@ describe('greeting', () => {
     const widget = mountWidget({ endpoint: '/api/luzia', greeting: 'Hi! Ask me anything about Jamie.' });
     await widget.click('Ask luzIA about me');
 
-    // luzIA says it first, in the speech bubble…
-    expect(widget.speechBubble()).toBe('Hi! Ask me anything about Jamie.');
+    // luzIA says it first, at the top of the conversation…
+    expect(widget.greeting()).toBe('Hi! Ask me anything about Jamie.');
 
     widget.type('Is Jamie available?');
     await widget.click('Send');
@@ -157,7 +157,6 @@ describe('greeting', () => {
     await widget.click('Ask luzIA about me');
 
     expect(widget.greeting()).toBeNull();
-    expect(widget.speechBubble()).toBeNull();
   });
 });
 
@@ -218,7 +217,7 @@ describe('inline mode', () => {
     expect(widget.isChatOpen()).toBe(true);
     expect(widget.chatTitle()).toBe('luzIA');
     expect(widget.chatLabel()).toBe('luzIA');
-    expect(widget.speechBubble()).toBe('Ask me about Jamie.');
+    expect(widget.greeting()).toBe('Ask me about Jamie.');
     expect(widget.hasButton('Ask luzIA about me')).toBe(false);
     expect(widget.hasButton('Close luzIA chat')).toBe(false);
     expect(getComputedStyle(widget.host).position).not.toBe('fixed');

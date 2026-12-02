@@ -29,6 +29,7 @@ export function LuziaWidget({
   mode,
   theme,
   avatar,
+  avatarSpeaking,
   bubbleLabel,
   className,
   style,
@@ -40,6 +41,7 @@ export function LuziaWidget({
     mode,
     theme,
     avatar,
+    'avatar-speaking': avatarSpeaking,
     'bubble-label': bubbleLabel,
     // Passed as the attribute so it renders the same on the server and the client.
     'suggested-questions': suggestedQuestions ? JSON.stringify(suggestedQuestions) : undefined,
