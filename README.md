@@ -2,6 +2,8 @@
 
 luzIA is an open-source, self-hosted AI agent you embed in your portfolio, so Visitors (often recruiters) can ask about you and get accurate answers without having to contact you first.
 
+> luzIA is an independent, non-profit open-source project. It is not affiliated with the LuzIA assistant app or the company behind it.
+
 You are the **Owner**. You write a **Knowledge Base** as files in your own repo: a **Core** file the Agent always sees (summary, contact details, role sought), any number of other markdown files, and optionally your CV as a PDF. You also write **Instructions** that tell the Agent how to handle specific topics, such as salary. A build step compiles the Knowledge Base into one JSON artifact. A small server handler answers chat requests with the LLM provider and API key you choose, and a widget lets Visitors chat with the Agent on your site.
 
 The Agent always presents itself as "luzIA". It speaks about the Owner in the third person, replies in the Visitor's language, only talks about the Owner, and says it doesn't know (and shares the Owner's contact) rather than guessing.
