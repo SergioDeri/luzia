@@ -1,6 +1,6 @@
 {
   "name": "luzia-react",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "React wrapper for the luzIA chat widget",
   "license": "MIT",
   "author": "Sergio Deri <sergio.deri@astrocode.uy>",

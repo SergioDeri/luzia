@@ -1,6 +1,6 @@
 {
   "name": "luzia-cli",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "luzIA command line: set up luzIA, compile a Knowledge Base and run evals",
   "license": "MIT",
   "author": "Sergio Deri <sergio.deri@astrocode.uy>",
