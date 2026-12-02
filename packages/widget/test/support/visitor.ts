@@ -132,6 +132,12 @@ export function visitor(host: Element) {
       const log = chat()?.querySelector('[role="log"]');
       return Boolean(stage && log && stage.compareDocumentPosition(log) & Node.DOCUMENT_POSITION_FOLLOWING && !stage.contains(log));
     },
+    /** Whether luzIA is peeking out of the closed launcher to wave (and which picture she uses), or `null` when she isn't. */
+    peekingImage: (): string | null => {
+      const launcher = root().querySelector('.bubble');
+      const image = launcher?.querySelector('.peek img');
+      return launcher?.hasAttribute('data-peeking') && image ? (image.getAttribute('src')?.split('#')[0] ?? null) : null;
+    },
     chatLabel: () => chat()?.getAttribute('aria-label') ?? null,
     click: async (name: string) => {
       button(name).click();

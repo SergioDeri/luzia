@@ -66,29 +66,84 @@ export const widgetStep: WizardStep = {
     });
 
     const avatar = await chooseAvatar(context, current?.avatar);
+    // luzIA peeks out of the launcher with it, so it only applies to the bubble.
+    const avatarWaving = mode === 'bubble' ? await chooseHello(context, current?.avatarWaving) : undefined;
 
-    context.state.widget = { contact, ...copy, theme, mode, ...(avatar ? { avatar } : {}) };
+    context.state.widget = {
+      contact,
+      ...copy,
+      theme,
+      mode,
+      ...(avatar ? { avatar } : {}),
+      ...(avatarWaving ? { avatarWaving } : {}),
+    };
   },
 };
 
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.avif']);
+/** Formats that can be animated (and keep a transparent background). */
+const ANIMATION_EXTENSIONS = new Set(['.webp', '.gif', '.png', '.apng', '.svg', '.avif']);
+
+/** The avatar shown at the top of the chat. Empty keeps luzIA's own icon. */
+function chooseAvatar(context: WizardContext, current: string | undefined): Promise<string | undefined> {
+  context.say('The chat shows luzIA large at the top, like a video call: use your photo, a logo, anything you like.');
+  return chooseImage(context, current, {
+    question: 'Avatar image?',
+    example: '/images/me.jpg',
+    empty: 'luzIA’s icon',
+    target: 'public/luzia-avatar',
+    extensions: IMAGE_EXTENSIONS,
+    todo: `Put your avatar image in public/ and set the widget's avatar prop to its path`,
+  });
+}
 
 /**
- * The avatar shown at the top of the chat. A URL (or, outside Next.js, a path
- * as the portfolio serves it) is used as given. In a Next.js app or Astro site a local image
- * is served from `public/`: one already there is used in place, any other is
- * copied there (after a confirm). Empty keeps luzIA's own icon.
+ * The Owner's hello animation, which luzIA peeks out of the closed launcher
+ * with every 25 seconds. Empty means she never peeks out.
  */
-async function chooseAvatar(context: WizardContext, current: string | undefined): Promise<string | undefined> {
+function chooseHello(context: WizardContext, current: string | undefined): Promise<string | undefined> {
+  context.say(
+    'While the chat is closed, luzIA can peek out above its button and say hello with an animation of you: ' +
+      'a GIF or animated WebP with a transparent background, about 4 seconds long. Without one, nothing peeks out.',
+  );
+  return chooseImage(context, current, {
+    question: 'Hello animation?',
+    example: '/images/hello.webp',
+    empty: 'none',
+    target: 'public/luzia-hello',
+    extensions: ANIMATION_EXTENSIONS,
+    todo: `Put your hello animation in public/ and set the widget's avatarWaving prop to its path`,
+  });
+}
+
+interface ImageQuestion {
+  question: string;
+  /** A path as a portfolio would serve it, shown outside Next.js and Astro. */
+  example: string;
+  /** What an empty answer means. */
+  empty: string;
+  /** Where a local image is copied, without its extension. */
+  target: string;
+  extensions: Set<string>;
+  /** Left for the Owner when they choose not to copy the image. */
+  todo: string;
+}
+
+/**
+ * An image for the widget. A URL (or, outside Next.js, a path as the
+ * portfolio serves it) is used as given. In a Next.js app or Astro site a
+ * local image is served from `public/`: one already there is used in place,
+ * any other is copied there (after a confirm).
+ */
+async function chooseImage(context: WizardContext, current: string | undefined, ask: ImageQuestion): Promise<string | undefined> {
   // Next.js and Astro serve public/ from the site root, so a local image can be copied there.
   const nextjs = context.state.project.kind !== 'standalone';
-  context.say('The chat shows luzIA large at the top, like a video call: use your photo, a logo, anything you like.');
   for (;;) {
     const answer = (
       await context.prompter.text({
         message: nextjs
-          ? 'Avatar image? A path to an image in this project or a URL (Enter for luzIA’s icon)'
-          : 'Avatar image? Its URL or path as your portfolio serves it, e.g. /images/me.jpg (Enter for luzIA’s icon)',
+          ? `${ask.question} A path to an image in this project or a URL (Enter for ${ask.empty})`
+          : `${ask.question} Its URL or path as your portfolio serves it, e.g. ${ask.example} (Enter for ${ask.empty})`,
         ...(current ? { initialValue: current } : {}),
         defaultValue: current ?? '',
       })
@@ -103,19 +158,19 @@ async function chooseAvatar(context: WizardContext, current: string | undefined)
       context.warn(`${answer} was not found in this project. Enter a path to an image file, a URL, or leave it empty.`);
       continue;
     }
-    if (!IMAGE_EXTENSIONS.has(extension)) {
-      context.warn(`${answer} is not an image (use ${[...IMAGE_EXTENSIONS].join(', ')}).`);
+    if (!ask.extensions.has(extension)) {
+      context.warn(`${answer} is not an image (use ${[...ask.extensions].join(', ')}).`);
       continue;
     }
     if (relative.startsWith('public/')) return `/${relative.slice('public/'.length)}`;
 
-    const target = `public/luzia-avatar${extension}`;
+    const target = `${ask.target}${extension}`;
     const copied = await context.apply(
       { files: [{ path: target, content: await readFile(path.join(context.cwd, relative)) }] },
       `Copy ${relative} to ${target} so your site serves it?`,
     );
     if (copied) return `/${target.slice('public/'.length)}`;
-    context.changes.todo.push(`Put your avatar image in public/ and set the widget's avatar prop to its path`);
+    context.changes.todo.push(ask.todo);
     return undefined;
   }
 }

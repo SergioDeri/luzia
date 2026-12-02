@@ -10,6 +10,7 @@
  * - `--luzia-font`: font family
  * - `--luzia-inline-height`: height of the chat in inline mode
  * - `--luzia-avatar-size`: height of luzIA's picture at the top of the chat (default: 6rem to 11rem, by screen height)
+ * - `--luzia-peek-size`: height of the hello animation when luzIA peeks out of the closed launcher (default: 8.5rem)
  *
  * Every control is at least 44px square (a comfortable tap target) and shows
  * a focus ring for keyboard users. Below 480px wide the bubble's chat fills
@@ -93,6 +94,40 @@ export const styles = `
     box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
     cursor: pointer;
     transition: transform 160ms ease-out, box-shadow 160ms ease-out;
+    position: relative;
+  }
+  /*
+   * With the Owner's hello animation, luzIA peeks out of the closed launcher
+   * now and then, above its text: she rises from its top edge (clipped there,
+   * as if from behind it), says hello, and ducks back down.
+   */
+  .peek {
+    position: absolute;
+    left: calc(50% + 1.15rem);
+    bottom: calc(100% - 1px);
+    width: 10.5rem;
+    height: var(--luzia-peek-size, 8.5rem);
+    transform: translateX(-50%);
+    clip-path: inset(-3rem -3rem 0 -3rem);
+    pointer-events: none;
+  }
+  .peek-image {
+    display: block;
+    height: 100%;
+    width: 100%;
+    object-fit: contain;
+    object-position: 50% 100%;
+    transform: translateY(105%);
+    transform-origin: 50% 100%;
+    filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.18));
+  }
+  /* The animation says hello; she only rises and ducks: half a second up, gently settling;
+     half a second down, easing in and out (no sudden drop). */
+  .bubble[data-peeking] .peek-image { animation: luzia-peek-rise 4s both; }
+  @keyframes luzia-peek-rise {
+    0% { transform: translateY(105%); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+    12.5%, 87.5% { transform: translateY(0); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+    100% { transform: translateY(105%); }
   }
   @media (hover: hover) and (pointer: fine) {
     .bubble:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); }
@@ -130,8 +165,9 @@ export const styles = `
     transition-duration: 140ms;
     transition-delay: 0ms;
   }
-  /* Less motion: the text still fades, but nothing moves or turns. */
+  /* Less motion: the text still fades, but nothing moves or turns (and luzIA doesn't peek). */
   @media (prefers-reduced-motion: reduce) {
+    .peek { display: none; }
     .bubble, .bubble-label, .bubble-icon path { transition: none; }
     .bubble:hover, .bubble:active, .bubble-text, .bubble[aria-expanded='true'] .bubble-text { transform: none; }
     .bubble-text, .bubble[aria-expanded='true'] .bubble-text { filter: none; transition: opacity 150ms ease; }

@@ -420,6 +420,10 @@ export interface WidgetAnswers {
   avatar?: string | string[];
   /** Answer to "copy the image into public/?", asked only for a local image in a Next.js app. */
   copyAvatar?: boolean;
+  /** Answers to the hello animation question (bubble mode only), in order; default: Enter, none. */
+  hello?: string | string[];
+  /** Answer to "copy the hello animation into public/?", asked only for a local file in a Next.js app. */
+  copyHello?: boolean;
 }
 
 /** Widget: keep the proposed greeting and questions (or edit them), then theme and mode. */
@@ -437,6 +441,8 @@ export function widgetAnswers(options: WidgetAnswers = {}): ScriptedAnswer[] {
     answer.select(/bubble|inline/i, options.mode ?? 'bubble'),
     ...[options.avatar ?? ''].flat().map((value) => answer.text(/avatar/i, value)),
     ...(options.copyAvatar === undefined ? [] : [answer.confirm(/Copy .* to public\//, options.copyAvatar)]),
+    ...((options.mode ?? 'bubble') === 'bubble' ? [options.hello ?? ''].flat().map((value) => answer.text(/Hello animation/, value)) : []),
+    ...(options.copyHello === undefined ? [] : [answer.confirm(/Copy .* to public\/luzia-hello/, options.copyHello)]),
   ];
 }
 

@@ -78,6 +78,7 @@ The Instructions are written from fixed templates, with no model call, shown in 
 - **Theme**: auto (follows the Visitor's system setting), light or dark.
 - **Mode**: a floating bubble in the corner, or inline where you place it in the page.
 - **Avatar** (optional): an image shown large and centred at the top of the chat, like a video call. In a Next.js app, give a path to an image in the project: one already in `public/` is used in place, any other is copied to `public/luzia-avatar.<ext>` after you confirm. A URL is used as it is. On a standalone setup, give the URL or path as your portfolio serves it. Leave it empty to show luzIA's own icon.
+- **Hello animation** (optional, bubble mode only): an animation of you saying hello (an animated WebP or GIF with a transparent background, about 4 seconds long). While the chat is closed, luzIA peeks out above the button with it every 25 seconds, for 4 seconds. It is given like the avatar: in a Next.js app or Astro site a local file is copied to `public/luzia-hello.<ext>` after you confirm, a URL is used as it is, and on a standalone setup you give the URL or path as your portfolio serves it. Only `.webp`, `.gif`, `.png`/`.apng`, `.svg` and `.avif` files are accepted. Leave it empty and nothing peeks out. See [Hello animation](../../README.md#hello-animation) for how to make one.
 
 **6a. Next.js integration.** Each change is shown and confirmed on its own:
 

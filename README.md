@@ -60,7 +60,7 @@ Then it walks you through:
 1. **Models and keys**: the chat provider and model, the embeddings provider and model (OpenAI or Google), and their API keys, saved to `.env.local`.
 2. **Core**: drafted from your CV PDF with your chat model (only after you agree to send the CV's text to that provider), or written from a few questions with no model call. You see the full Core and accept it, edit it, or redo it.
 3. **Instructions**: how the Agent handles salary, availability, relocation and anything else you add.
-4. **Widget**: the greeting, three suggested questions, the theme and the mode (bubble or inline).
+4. **Widget**: the greeting, three suggested questions, the theme, the mode (bubble or inline), your avatar and, for the bubble, your [hello animation](#hello-animation).
 5. **Integration**: for Next.js, the packages, the server route, the widget in the root layout and `luzia build` before your `dev` and `build` scripts; for a static portfolio, the server files, your portfolio's domains as allowed origins, and the widget snippet.
 6. **Build**: runs `luzia build` and shows what it compiled.
 7. **Production variables**: uploads the variables to your Vercel project with `vercel env add` when the folder is linked to one, or lists the names to set in your hosting provider's settings.
@@ -434,6 +434,7 @@ Origin checks stop other websites from using your server through Visitors' brows
 | `bubble-label` | `bubbleLabel` | `Ask luzIA about me` | Text on the floating pill that opens the chat (in `bubble` mode), e.g. `bubble-label="Pregúntale a luzIA sobre mí"` for a Spanish page. It is also the button's accessible name. An empty value falls back to the default |
 | `avatar` | `avatar` | luzIA's icon | URL of an image shown large at the top of the chat, like a video call, with the conversation below it (your photo, a logo…). It is shown whole, in its own shape (a PNG with a transparent background works best). Beside it, like a name tag, luzIA's state: online, listening while the Visitor types (she leans in a little), thinking before a reply (with dots in her message), replying while it streams in (she glows softly). Replies stream straight into the conversation. Without one, luzIA's own icon is shown, in the theme's accent colours. Its height can be set with `--luzia-avatar-size` |
 | `avatar-speaking` | `avatarSpeaking` | (none) | URL of an animated version of `avatar` (a GIF, animated WebP or APNG), e.g. your picture moving its mouth. It takes the still picture's place while luzIA talks: as she says the greeting and while a reply streams in (not while she thinks), then the still picture comes back. Make it the same size and framing as `avatar` so one turns into the other in place. Visitors who ask for reduced motion keep the still picture. Needs `avatar` |
+| `avatar-waving` | `avatarWaving` | (none) | URL of your hello animation: luzIA peeks out above the closed launcher with it every 25 seconds, for 4 seconds (`bubble` mode only). Without one, or when it can't be loaded, nothing peeks out. See [Hello animation](#hello-animation) |
 
 On a phone, the bubble's chat fills the screen. When the on-screen keyboard opens, the chat fits the part of the screen still visible above it and luzIA's picture gets smaller, so the latest messages stay in view.
 
@@ -443,6 +444,43 @@ On a phone, the bubble's chat fills the screen. When the on-screen keyboard open
   <luzia-widget endpoint="/api/luzia" mode="inline" theme="auto"></luzia-widget>
 </section>
 ```
+
+### Hello animation
+
+While the chat is closed, luzIA can peek out above the launcher and say hello with an animation of you: she rises from behind the button, plays it, and ducks back down. It is yours to configure, and entirely optional.
+
+**Turn it on** with the URL of your animation, as your site serves it:
+
+```html
+<luzia-widget endpoint="/api/luzia" avatar="/luzia-avatar.png" avatar-waving="/luzia-hello.webp"></luzia-widget>
+```
+
+```tsx
+<LuziaWidget endpoint="/api/luzia" avatar="/luzia-avatar.png" avatarWaving="/luzia-hello.webp" />
+```
+
+`npx luzia init` asks for it too ("Hello animation?", right after the avatar): give a file in your project and it is copied to `public/luzia-hello.<ext>` and added to the widget for you.
+
+**When it shows.** Every 25 seconds while the chat is closed (the first time 25 seconds after the page loads), luzIA is out for 4 seconds: half a second rising, 3 seconds of hello, half a second ducking back down. The animation starts from its first frame each time. Opening the chat cuts a hello short.
+
+**When nothing shows.** luzIA never peeks out, and nothing appears in her place, when:
+
+- there is no `avatar-waving` (the default);
+- the file can't be loaded (a wrong URL, a missing file);
+- the chat is `inline` (there is no launcher), or open;
+- the Visitor asks for reduced motion (`prefers-reduced-motion`), or the tab is in the background.
+
+It does not need `avatar`, and it does not fall back to it.
+
+**Making one.** Animate your avatar saying hello with any image-to-video tool, then export it as:
+
+- **An animated WebP** (recommended) or a GIF, APNG, SVG or AVIF. WebP keeps soft, transparent edges (a GIF's transparency is all or nothing, so hair looks jagged) and is smaller.
+- **A transparent background.** An animation on a plain background shows that background as a box above the button: remove it first.
+- **About 4 seconds, played once:** half a second still at the start and at the end (she is rising and ducking then), the hello in the 3 seconds between.
+- **At least 25 frames per second**, or the hello looks choppy.
+- **Framed like your avatar**, with her body reaching the bottom edge: that edge sits on the launcher's top, as if she were behind it. Around 320 pixels tall is plenty (it is shown 8.5rem tall, twice that on sharp screens); keep the file under about 1 MB.
+
+Its height can be changed with `--luzia-peek-size` (see [Theming](#theming)).
 
 ### Theming
 
@@ -458,6 +496,8 @@ Colours and fonts are CSS custom properties. Set them on the element; your value
 | `--luzia-border` | `#d4d4d8` | Input and inline-panel borders |
 | `--luzia-font` | `system-ui, …` | Font family |
 | `--luzia-inline-height` | `32rem` | Height of the chat in inline mode |
+| `--luzia-avatar-size` | `6rem` to `11rem`, by screen height | Height of luzIA's picture at the top of the chat |
+| `--luzia-peek-size` | `8.5rem` | Height of the [hello animation](#hello-animation) above the launcher |
 
 ```css
 luzia-widget {

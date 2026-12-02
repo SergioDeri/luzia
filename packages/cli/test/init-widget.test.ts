@@ -344,3 +344,65 @@ describe('luzia init: avatar', () => {
   });
 });
 
+
+describe('luzia init: hello animation', () => {
+  const WEBP = Buffer.from('RIFF\x00\x00\x00\x00WEBPVP8X', 'latin1');
+
+  it("copies a local animation into public/ and points the widget's avatarWaving at it", async () => {
+    const cwd = await ownerProject('nextjs-app', { 'media/hello.webp': WEBP });
+
+    const run = await runInit(cwd, {
+      answers: fullRunAnswers({ widget: widgetAnswers({ hello: 'media/hello.webp', copyHello: true }) }),
+    });
+
+    expect(run.code).toBe(0);
+    const { readFile } = await import('node:fs/promises');
+    const path = await import('node:path');
+    expect(await readFile(path.join(cwd, 'public/luzia-hello.webp'))).toEqual(WEBP);
+    expect(await readProjectFile(cwd, 'app/layout.tsx')).toContain('avatarWaving="/luzia-hello.webp"');
+  });
+
+  it('leaves it out when the Owner presses Enter, so nothing peeks out', async () => {
+    const cwd = await ownerProject('nextjs-app');
+
+    const run = await runInit(cwd, { answers: fullRunAnswers() });
+
+    expect(run.code).toBe(0);
+    expect(run.asked.some((asked) => /Hello animation/.test(asked.message))).toBe(true);
+    expect(await readProjectFile(cwd, 'app/layout.tsx')).not.toContain('avatarWaving');
+  });
+
+  it('is not asked for the inline chat, which has no launcher to peek out of', async () => {
+    const cwd = await ownerProject('nextjs-app');
+
+    const run = await runInit(cwd, { answers: fullRunAnswers({ widget: widgetAnswers({ mode: 'inline' }) }) });
+
+    expect(run.code).toBe(0);
+    expect(run.asked.some((asked) => /Hello animation/.test(asked.message))).toBe(false);
+    expect(await readProjectFile(cwd, 'app/layout.tsx')).not.toContain('avatarWaving');
+  });
+
+  it('asks again when the file is missing or a format that cannot be animated', async () => {
+    const cwd = await ownerProject('nextjs-app', { 'media/hello.jpg': WEBP });
+
+    const run = await runInit(cwd, {
+      answers: fullRunAnswers({ widget: widgetAnswers({ hello: ['media/missing.gif', 'media/hello.jpg', ''] }) }),
+    });
+
+    expect(run.code).toBe(0);
+    expect(run.stderr).toMatch(/media\/missing\.gif.*not found/i);
+    expect(run.stderr).toMatch(/media\/hello\.jpg.*not an image/i);
+    expect(await readProjectFile(cwd, 'app/layout.tsx')).not.toContain('avatarWaving');
+  });
+
+  it('puts it as given into the standalone snippet, as the avatar-waving attribute', async () => {
+    const cwd = await emptyProject();
+
+    const run = await runInit(cwd, {
+      answers: fullRunAnswers({ widget: widgetAnswers({ hello: '/images/hello.webp' }), integration: standaloneAnswers() }),
+    });
+
+    expect(run.code).toBe(0);
+    expect(run.stdout).toContain('avatar-waving="/images/hello.webp"');
+  });
+});

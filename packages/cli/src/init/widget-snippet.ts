@@ -32,7 +32,7 @@ export function reactWidget(props: WidgetProps, indent = ''): string[] {
 export function htmlWidget(props: WidgetProps, indent = ''): string[] {
   const lines = ['<luzia-widget'];
   for (const [name, value] of propEntries(props)) {
-    const attribute = name === 'suggestedQuestions' ? 'suggested-questions' : name;
+    const attribute = attributeName(name);
     const text = typeof value === 'string' ? value : JSON.stringify(value);
     lines.push(`  ${attribute}="${htmlEscape(text)}"`);
   }
@@ -48,7 +48,7 @@ export function htmlWidget(props: WidgetProps, indent = ''): string[] {
 export function astroWidget(props: WidgetProps, indent = ''): string[] {
   const lines = ['<luzia-widget'];
   for (const [name, value] of propEntries(props)) {
-    const attribute = name === 'suggestedQuestions' ? 'suggested-questions' : name;
+    const attribute = attributeName(name);
     if (typeof value === 'string') {
       lines.push(`  ${attribute}=${/^[^"&{}<>\n\\]*$/.test(value) ? `"${value}"` : `{${JSON.stringify(value)}}`}`);
     } else {
@@ -74,7 +74,7 @@ export function readAstroWidget(source: string): Partial<WidgetProps> | null {
     const raw = /^[A-Za-z_][\w-]*/.exec(source.slice(at))?.[0];
     if (!raw) break;
     at += raw.length;
-    const name = raw === 'suggested-questions' ? 'suggestedQuestions' : raw;
+    const name = propName(raw);
     if (source[at] !== '=') continue;
     at++;
     const quote = source[at];
@@ -152,7 +152,7 @@ export function readHtmlWidget(source: string): Partial<WidgetProps> | null {
   if (!tag) return null;
   const values: Record<string, unknown> = {};
   for (const match of tag[1]!.matchAll(/([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
-    const name = match[1]!.toLowerCase() === 'suggested-questions' ? 'suggestedQuestions' : match[1]!.toLowerCase();
+    const name = propName(match[1]!.toLowerCase());
     const text = htmlUnescape(match[2] ?? match[3] ?? '');
     values[name] = name === 'suggestedQuestions' ? jsValue(text) : text;
   }
@@ -162,7 +162,7 @@ export function readHtmlWidget(source: string): Partial<WidgetProps> | null {
 /** Only the values that are valid widget props. */
 function widgetProps(values: Record<string, unknown>): Partial<WidgetProps> {
   const props: Partial<WidgetProps> = {};
-  for (const name of ['endpoint', 'contact', 'greeting', 'avatar'] as const) {
+  for (const name of ['endpoint', 'contact', 'greeting', 'avatar', 'avatarWaving'] as const) {
     const value = values[name];
     if (typeof value === 'string' && value) props[name] = value;
   }
@@ -225,8 +225,19 @@ function propEntries(props: WidgetProps): [string, string | string[]][] {
     ['theme', props.theme],
     ['mode', props.mode],
     ['avatar', props.avatar],
+    ['avatarWaving', props.avatarWaving],
   ];
   return entries.filter((entry): entry is [string, string | string[]] => entry[1] !== undefined && entry[1] !== '');
+}
+
+/** The HTML attribute for a React prop: `suggestedQuestions` → `suggested-questions`. */
+function attributeName(prop: string): string {
+  return prop.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+/** The React prop for an HTML attribute: `avatar-waving` → `avatarWaving`. */
+function propName(attribute: string): string {
+  return attribute.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 }
 
 /** A JSX attribute value: a plain string when it is safe as one, otherwise a JS string expression. */

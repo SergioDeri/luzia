@@ -10,6 +10,7 @@ export default function Home() {
         contact="jamie.rivera@example.com"
         theme="auto"
         avatar="/luzia-avatar.png"
+        avatarWaving="/luzia-hello.webp"
         greeting="Hi! I'm luzIA, an AI agent that answers questions about Jamie. What would you like to know?"
         suggestedQuestions={[
           'What role is Jamie looking for?',

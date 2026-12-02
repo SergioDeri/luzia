@@ -51,6 +51,15 @@ export interface LuziaWidgetConfig {
    */
   avatarSpeaking?: string;
   /**
+   * URL of the Owner's hello animation (waving, nodding…): an animated WebP,
+   * GIF, APNG or SVG with a transparent background, about 4 seconds long (half
+   * a second still as she rises, 3 of hello, half a second still as she ducks).
+   * While the chat is closed, luzIA peeks out above the launcher with it every
+   * 25 seconds (4 seconds each time), in bubble mode only. Without one, or
+   * when it can't be loaded, nothing peeks out.
+   */
+  avatarWaving?: string;
+  /**
    * Text on the floating pill that opens the chat (bubble mode), e.g.
    * `Pregúntale a luzIA sobre mí`. Default: `Ask luzIA about me`.
    */
@@ -91,6 +100,13 @@ function lookUpOwner(endpoint: string): Promise<string | null> {
     })
     .catch(() => null);
 }
+
+/**
+ * luzIA peeks out of the closed launcher for 4 seconds (half a second rising, 3 waving, half a
+ * second ducking back down), once every 25 seconds (counted from one hello to the next).
+ */
+const PEEK_FOR_MS = 4_000;
+const PEEK_EVERY_MS = 25_000;
 
 /** luzIA thinking, in her reply before it starts (decorative: the log is busy meanwhile). */
 const THINKING_DOTS = '<span class="dot" aria-hidden="true"></span>'.repeat(3);
@@ -160,6 +176,7 @@ const TEMPLATE = `
     </form>
   </section>
   <button type="button" class="bubble" aria-label="${DEFAULT_BUBBLE_LABEL}" aria-expanded="false">
+    <span class="peek" aria-hidden="true"></span>
     <span class="bubble-icon" aria-hidden="true">${LUZIA_ICON}</span>
     <span class="bubble-label" aria-hidden="true"><span class="bubble-text">${DEFAULT_BUBBLE_LABEL}</span></span>
   </button>
@@ -247,6 +264,14 @@ export class LuziaWidgetElement extends BaseElement implements LuziaWidgetConfig
     this.setAttribute('avatar-speaking', value);
   }
 
+  get avatarWaving(): string {
+    return this.getAttribute('avatar-waving') ?? '';
+  }
+
+  set avatarWaving(value: string) {
+    this.setAttribute('avatar-waving', value);
+  }
+
   /** The floating pill's text; without one (or with an empty one), `Ask luzIA about me`. */
   get bubbleLabel(): string {
     return this.getAttribute('bubble-label')?.trim() || DEFAULT_BUBBLE_LABEL;
@@ -257,7 +282,7 @@ export class LuziaWidgetElement extends BaseElement implements LuziaWidgetConfig
   }
 
   static get observedAttributes(): string[] {
-    return ['greeting', 'suggested-questions', 'mode', 'avatar', 'avatar-speaking', 'bubble-label'];
+    return ['greeting', 'suggested-questions', 'mode', 'avatar', 'avatar-speaking', 'avatar-waving', 'bubble-label'];
   }
 
   connectedCallback(): void {
@@ -309,6 +334,10 @@ class View {
   readonly #avatar: HTMLElement;
   readonly #stage: HTMLElement;
   readonly #presence: HTMLElement;
+  /** luzIA's picture peeking out of the closed launcher (see {@link View.#peek}). */
+  readonly #peeker: HTMLElement;
+  #peekTimer: ReturnType<typeof setTimeout> | undefined;
+  #peeks = 0;
   #greetingText = '';
   /** Whether luzIA has said this conversation's greeting (it shows once said, or over a restored conversation). */
   #greetingSaid = false;
@@ -354,6 +383,7 @@ class View {
     this.#avatar = root.querySelector('.avatar')!;
     this.#stage = root.querySelector('.stage')!;
     this.#presence = root.querySelector('.presence-text')!;
+    this.#peeker = root.querySelector('.peek')!;
     this.#messages = root.querySelector('.messages')!;
     this.#announcer = root.querySelector('.announcer')!;
     this.#suggestions = root.querySelector('.suggestions')!;
@@ -390,6 +420,11 @@ class View {
       }
     });
 
+    const peeking = setInterval(() => {
+      if (this.#host.isConnected) this.#peek();
+      else clearInterval(peeking);
+    }, PEEK_EVERY_MS);
+
     conversation.subscribe((state) => this.#render(state));
     this.#render(conversation.state);
   }
@@ -397,6 +432,7 @@ class View {
   /** Applies the Owner's options; called on mount and whenever one changes. */
   configure(options: ViewOptions): void {
     this.#showAvatar(options.avatar.trim(), options.avatarSpeaking.trim());
+    this.#showWaving(options.avatarWaving.trim());
     // The visible text is also the button's name, so voice control users can say what they see.
     this.#bubble.setAttribute('aria-label', options.bubbleLabel);
     this.#bubble.querySelector('.bubble-text')!.textContent = options.bubbleLabel;
@@ -443,7 +479,33 @@ class View {
     (open ? this.#input : this.#bubble).focus();
   }
 
+  /**
+   * While the chat is closed, luzIA peeks out of the launcher now and then:
+   * she rises above its text, waves, and ducks back down. Only with the
+   * Owner's picture (the talking version if there is one), only on screen,
+   * and never for Visitors who ask for reduced motion. Decorative.
+   */
+  #peek(): void {
+    const open = !this.#panel.hidden;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    // Only with a hello animation that loads: otherwise nothing peeks out.
+    const waving = this.#peeker.firstElementChild as HTMLImageElement | null;
+    const animation = waving?.dataset.waves;
+    if (this.#mode !== 'bubble' || open || document.hidden || reduced || !waving || !animation || waving.hasAttribute('data-broken')) return;
+    // The animation plays from its beginning each time. Browsers share one clock between
+    // copies of the same image, so each peek gets its own address (the fragment is never fetched).
+    waving.src = `${animation.split('#')[0]}#peek-${++this.#peeks}`;
+    this.#bubble.toggleAttribute('data-peeking', true);
+    clearTimeout(this.#peekTimer);
+    this.#peekTimer = setTimeout(() => this.#bubble.removeAttribute('data-peeking'), PEEK_FOR_MS);
+  }
+
   #setOpen(open: boolean): void {
+    // Opening the chat cuts a peek short: luzIA is right there now.
+    if (open) {
+      clearTimeout(this.#peekTimer);
+      this.#bubble.removeAttribute('data-peeking');
+    }
     this.#panel.hidden = !open;
     this.#bubble.setAttribute('aria-expanded', String(open));
     if (open) this.#greet();
@@ -536,6 +598,32 @@ class View {
       return img;
     };
     this.#avatar.replaceChildren(image(url, 'still'), ...(speakingUrl ? [image(speakingUrl, 'speaking')] : []));
+  }
+
+  /**
+   * The Owner's hello animation, which luzIA peeks out of the closed launcher
+   * with (see {@link View.#peek}). None, or one that fails to load, means she
+   * never peeks out: nothing shows in its place.
+   */
+  #showWaving(url: string): void {
+    const current = (this.#peeker.firstElementChild as HTMLImageElement | null)?.dataset.waves ?? '';
+    if (current === url) return;
+    clearTimeout(this.#peekTimer);
+    this.#bubble.removeAttribute('data-peeking');
+    if (!url) {
+      this.#peeker.replaceChildren();
+      return;
+    }
+    const image = document.createElement('img');
+    image.alt = '';
+    image.className = 'peek-image';
+    image.dataset.waves = url;
+    image.addEventListener('error', () => {
+      image.dataset.broken = '';
+      this.#bubble.removeAttribute('data-peeking');
+    });
+    image.src = url;
+    this.#peeker.replaceChildren(image);
   }
 
   /** Sends what the Visitor typed; focus stays in (or returns to) the message box, since Send disables while streaming. */

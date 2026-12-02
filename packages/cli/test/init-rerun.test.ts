@@ -223,6 +223,41 @@ describe('luzia init: re-run on an existing setup', () => {
       expect(run.commands).toEqual([]);
     });
 
+    it('keeps the hello animation from the layout when the Owner presses Enter', async () => {
+      const cwd = await existingSetupProject({
+        'app/layout.tsx': `import type { ReactNode } from 'react';
+import { LuziaWidget } from 'luzia-react';
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        {children}
+        <LuziaWidget
+          endpoint="/api/luzia"
+          contact="hello@jamie.dev"
+          theme="dark"
+          avatar="/luzia-avatar.png"
+          avatarWaving="/luzia-hello.webp"
+        />
+      </body>
+    </html>
+  );
+}
+`,
+      });
+
+      const run = await runInit(cwd, {
+        answers: rerunAnswers(['widget', [...widgetAnswers({ theme: 'light' }), answer.confirm(/Add the widget to app\/layout\.tsx/, true)]]),
+      });
+
+      expect(run.code).toBe(0);
+      expect(run.asked.find((asked) => /Hello animation/.test(asked.message))?.message).toBeTruthy();
+      const layout = await readProjectFile(cwd, 'app/layout.tsx');
+      expect(layout).toContain('avatarWaving="/luzia-hello.webp"');
+      expect(layout).toContain('theme="light"');
+    });
+
     it('starts from the widget options in the layout, so keeping them changes nothing', async () => {
       const cwd = await existingSetupProject({
         'app/layout.tsx': `import type { ReactNode } from 'react';

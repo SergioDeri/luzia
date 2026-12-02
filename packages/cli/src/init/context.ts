@@ -44,6 +44,11 @@ export interface WidgetOptions {
   mode?: 'bubble' | 'inline';
   /** Image URL for the avatar at the top of the chat (as the browser loads it); luzIA's icon when unset. */
   avatar?: string;
+  /**
+   * URL of the Owner's hello animation (as the browser loads it), which luzIA
+   * peeks out of the closed launcher with (bubble mode). Nothing peeks out when unset.
+   */
+  avatarWaving?: string;
 }
 
 /** Everything the steps have learned so far, shared between steps. */
