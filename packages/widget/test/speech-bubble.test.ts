@@ -36,7 +36,7 @@ async function ask(widget: ReturnType<typeof mountWidget>, question: string) {
 describe("luzIA's speech bubble", () => {
   it('shows the reply in a bubble over the picture as it streams in, not yet in the history', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     const reply = await ask(widget, 'What does she do?');
 
     await reply.push('She builds ');
@@ -49,7 +49,7 @@ describe("luzIA's speech bubble", () => {
 
   it('keeps the bubble a few seconds after the reply ends, then moves the reply into the history', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     const reply = await ask(widget, 'What does she do?');
     await reply.push('She builds web products.');
     await reply.end();
@@ -67,7 +67,7 @@ describe("luzIA's speech bubble", () => {
 
   it('moves the current reply into the history at once when the Visitor asks something else', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     const first = await ask(widget, 'First?');
     await first.push('First answer.');
     await first.end();
@@ -84,7 +84,7 @@ describe("luzIA's speech bubble", () => {
 
   it('shows a restored conversation straight in the history, with no bubble', async () => {
     const first = mountWidget();
-    await first.click('luzIA chat');
+    await first.click('Ask luzIA about me');
     const reply = await ask(first, 'What does she do?');
     await reply.push('She builds web products.');
     await reply.end();
@@ -92,7 +92,7 @@ describe("luzIA's speech bubble", () => {
     document.body.replaceChildren();
 
     const again = mountWidget();
-    await again.click('luzIA chat');
+    await again.click('Ask luzIA about me');
 
     expect(again.speechBubble()).toBeNull();
     expect(again.visibleTranscript().at(-1)).toEqual({ role: 'assistant', text: 'She builds web products.' });
@@ -100,7 +100,7 @@ describe("luzIA's speech bubble", () => {
 
   it('puts the reply in the history and drops the bubble when the reply fails half-way', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     const reply = await ask(widget, 'What does she do?');
     await reply.push('She builds');
     await reply.fail();
@@ -111,16 +111,16 @@ describe("luzIA's speech bubble", () => {
 
   it('lets the Visitor scroll a long reply in the bubble to read its beginning', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     const reply = await ask(widget, 'Tell me everything.');
     await reply.push('A very long reply. '.repeat(40));
 
     expect(widget.speechBubbleScrolls()).toBe(true);
   });
 
-  it('keeps the bubble while the mouse is over it, and lets it go a few seconds after the mouse leaves', async () => {
+  it('keeps the bubble while the mouse is over it, and lets it go half a second after the mouse leaves', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     const reply = await ask(widget, 'What does she do?');
     await reply.push('She builds web products.');
     await reply.end();
@@ -130,16 +130,16 @@ describe("luzIA's speech bubble", () => {
     expect(widget.speechBubble()).toBe('She builds web products.');
 
     widget.hoverSpeechBubble(false);
-    await vi.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(300);
     expect(widget.speechBubble()).toBe('She builds web products.');
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(700);
     expect(widget.speechBubble()).toBeNull();
     expect(widget.visibleTranscript().at(-1)).toEqual({ role: 'assistant', text: 'She builds web products.' });
   });
 
-  it('lets the bubble go 2 seconds after the mouse leaves, even for a long reply', async () => {
+  it('lets the bubble go half a second after the mouse leaves, even for a long reply', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     const reply = await ask(widget, 'Tell me everything.');
     const long = 'A long reply. '.repeat(40);
     await reply.push(long);
@@ -150,14 +150,14 @@ describe("luzIA's speech bubble", () => {
     expect(widget.speechBubble()).toBe(long);
 
     widget.hoverSpeechBubble(false);
-    await vi.advanceTimersByTimeAsync(2_500);
+    await vi.advanceTimersByTimeAsync(1_000);
     expect(widget.speechBubble()).toBeNull();
     expect(widget.visibleTranscript().at(-1)).toEqual({ role: 'assistant', text: long });
   });
 
-  it('lets the bubble go 2 seconds after the mouse leaves while the reply is still streaming', async () => {
+  it('lets the bubble go half a second after the mouse leaves while the reply is still streaming', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     const reply = await ask(widget, 'Tell me everything.');
     await reply.push('A long reply. '.repeat(40));
 
@@ -165,14 +165,14 @@ describe("luzIA's speech bubble", () => {
     widget.hoverSpeechBubble(false);
     await reply.push('And more.');
     await reply.end();
-    await vi.advanceTimersByTimeAsync(2_500);
+    await vi.advanceTimersByTimeAsync(1_000);
 
     expect(widget.speechBubble()).toBeNull();
   });
 
   it('moves the bubble’s reply into the history when the next reply starts, and says the new one', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     const first = await ask(widget, 'First?');
     await first.push('First answer.');
     await first.end();

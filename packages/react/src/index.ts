@@ -29,6 +29,7 @@ export function LuziaWidget({
   mode,
   theme,
   avatar,
+  bubbleLabel,
   className,
   style,
 }: LuziaWidgetProps): ReactElement {
@@ -39,6 +40,7 @@ export function LuziaWidget({
     mode,
     theme,
     avatar,
+    'bubble-label': bubbleLabel,
     // Passed as the attribute so it renders the same on the server and the client.
     'suggested-questions': suggestedQuestions ? JSON.stringify(suggestedQuestions) : undefined,
     className,

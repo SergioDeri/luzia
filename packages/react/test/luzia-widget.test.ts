@@ -37,7 +37,7 @@ describe('<LuziaWidget>', () => {
     const widget = await renderWidget({ endpoint: '/api/luzia' });
     expect(widget.isChatOpen()).toBe(false);
 
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     expect(widget.isChatOpen()).toBe(true);
     expect(widget.chatTitle()).toBe('luzIA');
 
@@ -47,7 +47,7 @@ describe('<LuziaWidget>', () => {
 
   it('sends messages to the endpoint prop and streams the reply', async () => {
     const widget = await renderWidget({ endpoint: 'https://luzia.example.com/chat' });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     widget.type('What role is Jamie looking for?');
     await widget.click('Send');
 
@@ -65,7 +65,7 @@ describe('<LuziaWidget>', () => {
   it('uses the new endpoint when the prop changes', async () => {
     await renderWidget({ endpoint: '/api/old' });
     const widget = await renderWidget({ endpoint: '/api/new' });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     widget.type('Hi');
     await widget.click('Send');
 
@@ -74,7 +74,7 @@ describe('<LuziaWidget>', () => {
 
   it('shows the contact prop when luzIA is unavailable', async () => {
     const widget = await renderWidget({ endpoint: '/api/luzia', contact: 'jamie@example.com' });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     server.failNextWithNetworkError();
     widget.type('Hi');
     await widget.click('Send');
@@ -89,7 +89,7 @@ describe('<LuziaWidget>', () => {
       greeting: 'Hi! Ask me anything about Jamie.',
       suggestedQuestions: ['What role is Jamie looking for?', 'Is Jamie open to remote work?'],
     });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.speechBubble()).toBe('Hi! Ask me anything about Jamie.');
     expect(widget.suggestedQuestions()).toEqual(['What role is Jamie looking for?', 'Is Jamie open to remote work?']);
@@ -102,7 +102,7 @@ describe('<LuziaWidget>', () => {
   it('updates the suggested questions when the prop changes', async () => {
     await renderWidget({ endpoint: '/api/luzia', suggestedQuestions: ['Old question?'] });
     const widget = await renderWidget({ endpoint: '/api/luzia', suggestedQuestions: ['New question?'] });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.suggestedQuestions()).toEqual(['New question?']);
   });
@@ -111,8 +111,16 @@ describe('<LuziaWidget>', () => {
     const widget = await renderWidget({ endpoint: '/api/luzia', mode: 'inline', theme: 'dark' });
 
     expect(widget.isChatOpen()).toBe(true);
-    expect(widget.hasButton('luzIA chat')).toBe(false);
+    expect(widget.hasButton('Ask luzIA about me')).toBe(false);
     expect(widget.chatColors()).toEqual({ surface: '#18181b', text: '#f4f4f5' });
+  });
+
+  it('labels the floating bubble from the bubbleLabel prop', async () => {
+    const widget = await renderWidget({ endpoint: '/api/luzia', bubbleLabel: 'Pregúntale a luzIA sobre mí' });
+
+    await widget.click('Pregúntale a luzIA sobre mí');
+
+    expect(widget.isChatOpen()).toBe(true);
   });
 
   it("shows the Owner's avatar from the avatar prop", async () => {
@@ -125,6 +133,6 @@ describe('<LuziaWidget>', () => {
     const widget = await renderWidget({ endpoint: '/api/luzia', className: 'portfolio-chat', style: { '--luzia-accent': '#e11d48' } });
 
     expect(widget.host.classList.contains('portfolio-chat')).toBe(true);
-    expect(getComputedStyle(widget.button('luzIA chat')).backgroundColor).toBe('#e11d48');
+    expect(getComputedStyle(widget.button('Ask luzIA about me')).backgroundColor).toBe('#e11d48');
   });
 });

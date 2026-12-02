@@ -28,7 +28,7 @@ describe('floating bubble', () => {
     const widget = mountWidget();
     expect(widget.isChatOpen()).toBe(false);
 
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.isChatOpen()).toBe(true);
     expect(widget.chatTitle()).toBe('luzIA');
@@ -37,13 +37,13 @@ describe('floating bubble', () => {
 
   it('closes the chat panel from the panel and from the bubble', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     await widget.click('Close luzIA chat');
     expect(widget.isChatOpen()).toBe(false);
 
-    await widget.click('luzIA chat');
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
+    await widget.click('Ask luzIA about me');
     expect(widget.isChatOpen()).toBe(false);
   });
 });
@@ -51,7 +51,7 @@ describe('floating bubble', () => {
 describe('chatting', () => {
   it('sends the Visitor message to the configured endpoint', async () => {
     const widget = mountWidget({ endpoint: 'https://luzia.example.com/chat' });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     widget.type('What role is Jamie looking for?');
     await widget.click('Send');
@@ -68,7 +68,7 @@ describe('chatting', () => {
 
   it('renders the reply incrementally as it streams in', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     widget.type('What role is Jamie looking for?');
     await widget.click('Send');
     const reply = await server.nextReply();
@@ -88,7 +88,7 @@ describe('chatting', () => {
 
   it('sends the earlier conversation along with a follow-up question', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     widget.type('What role is Jamie looking for?');
     await widget.click('Send');
     const reply = await server.nextReply();
@@ -109,7 +109,7 @@ describe('chatting', () => {
 
   it('does not send an empty message or a second one while a reply is streaming', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     widget.type('   ');
     await widget.click('Send');
@@ -125,7 +125,7 @@ describe('chatting', () => {
 
   it('tells the Visitor when luzIA cannot be reached', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     server.failNextWithNetworkError();
 
     widget.type('Hello?');
@@ -140,7 +140,7 @@ describe('chatting', () => {
 describe('greeting', () => {
   it('greets the Visitor when the chat opens, without sending the greeting to the server', async () => {
     const widget = mountWidget({ endpoint: '/api/luzia', greeting: 'Hi! Ask me anything about Jamie.' });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     // luzIA says it first, in the speech bubble…
     expect(widget.speechBubble()).toBe('Hi! Ask me anything about Jamie.');
@@ -154,7 +154,7 @@ describe('greeting', () => {
 
   it('shows no greeting when the Owner turns it off', async () => {
     const widget = mountWidget({ endpoint: '/api/luzia', greeting: '' });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.greeting()).toBeNull();
     expect(widget.speechBubble()).toBeNull();
@@ -166,7 +166,7 @@ describe('suggested questions', () => {
 
   it('offers the configured questions and sends one when the Visitor clicks it', async () => {
     const widget = mountWidget({ endpoint: '/api/luzia', 'suggested-questions': suggestions });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.suggestedQuestions()).toEqual(['What role is Jamie looking for?', 'Is Jamie open to remote work?']);
 
@@ -179,7 +179,7 @@ describe('suggested questions', () => {
 
   it('hides the suggestions once the conversation has started', async () => {
     const widget = mountWidget({ endpoint: '/api/luzia', 'suggested-questions': suggestions });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     widget.type('Hello');
     await widget.click('Send');
@@ -190,14 +190,14 @@ describe('suggested questions', () => {
   it('can be set as an array through the element property', async () => {
     const widget = mountWidget();
     (widget.host as LuziaWidgetElement).suggestedQuestions = ['What stack does Jamie use?'];
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.suggestedQuestions()).toEqual(['What stack does Jamie use?']);
   });
 
   it('ignores a value that is not a JSON array of strings', async () => {
     const widget = mountWidget({ endpoint: '/api/luzia', 'suggested-questions': 'What role? | Remote?' });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.suggestedQuestions()).toEqual([]);
   });
@@ -205,7 +205,7 @@ describe('suggested questions', () => {
   it('shows the suggestions again when the Owner changes them before the Visitor starts', async () => {
     const widget = mountWidget({ endpoint: '/api/luzia', 'suggested-questions': suggestions });
     widget.host.setAttribute('suggested-questions', JSON.stringify(['What stack does Jamie use?']));
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.suggestedQuestions()).toEqual(['What stack does Jamie use?']);
   });
@@ -219,7 +219,7 @@ describe('inline mode', () => {
     expect(widget.chatTitle()).toBe('luzIA');
     expect(widget.chatLabel()).toBe('luzIA');
     expect(widget.speechBubble()).toBe('Ask me about Jamie.');
-    expect(widget.hasButton('luzIA chat')).toBe(false);
+    expect(widget.hasButton('Ask luzIA about me')).toBe(false);
     expect(widget.hasButton('Close luzIA chat')).toBe(false);
     expect(getComputedStyle(widget.host).position).not.toBe('fixed');
   });
@@ -239,12 +239,26 @@ describe('inline mode', () => {
     ]);
   });
 
+  it("labels the floating bubble with the Owner's text, and its name follows what it shows", async () => {
+    const widget = mountWidget({ endpoint: '/api/luzia', 'bubble-label': 'Pregúntale a luzIA sobre mí' });
+
+    expect(widget.hasButton('Pregúntale a luzIA sobre mí')).toBe(true);
+    expect(widget.button('Pregúntale a luzIA sobre mí').textContent?.trim()).toBe('Pregúntale a luzIA sobre mí');
+
+    widget.host.setAttribute('bubble-label', 'Chat with me');
+    expect(widget.hasButton('Chat with me')).toBe(true);
+    expect(widget.button('Chat with me').textContent?.trim()).toBe('Chat with me');
+
+    widget.host.setAttribute('bubble-label', '  ');
+    expect(widget.hasButton('Ask luzIA about me')).toBe(true);
+  });
+
   it('uses the floating bubble by default and when switched back from inline', async () => {
     const widget = mountWidget({ endpoint: '/api/luzia', mode: 'inline' });
     widget.host.setAttribute('mode', 'bubble');
 
     expect(widget.isChatOpen()).toBe(false);
-    expect(widget.hasButton('luzIA chat')).toBe(true);
+    expect(widget.hasButton('Ask luzIA about me')).toBe(true);
     expect(getComputedStyle(widget.host).position).toBe('fixed');
   });
 });
@@ -290,8 +304,8 @@ describe('theme', () => {
       style: '--luzia-accent: #e11d48; --luzia-accent-contrast: #000000; --luzia-surface: #0b1020',
     });
 
-    expect(getComputedStyle(widget.button('luzIA chat')).backgroundColor).toBe('#e11d48');
-    expect(getComputedStyle(widget.button('luzIA chat')).color).toBe('#000000');
+    expect(getComputedStyle(widget.button('Ask luzIA about me')).backgroundColor).toBe('#e11d48');
+    expect(getComputedStyle(widget.button('Ask luzIA about me')).color).toBe('#000000');
     expect(widget.chatColors()).toEqual({ surface: '#0b1020', text: DARK.text });
   });
 });

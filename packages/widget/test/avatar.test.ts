@@ -26,7 +26,7 @@ afterEach(() => {
 describe('avatar at the top of the chat, like a video call', () => {
   it("shows luzIA's own icon next to the title when the Owner sets no avatar", async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.avatar()).toMatchObject({ image: null, decorative: true });
     expect(widget.chatTitle()).toBe('luzIA');
@@ -34,7 +34,7 @@ describe('avatar at the top of the chat, like a video call', () => {
 
   it("shows the Owner's image instead, still next to the luzIA title", async () => {
     const widget = mountWidget({ avatar: '/images/me.jpg' });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.avatar()).toMatchObject({ image: '/images/me.jpg', decorative: true });
     expect(widget.chatTitle()).toBe('luzIA');
@@ -43,7 +43,7 @@ describe('avatar at the top of the chat, like a video call', () => {
 
   it('follows changes to the avatar, and goes back to the icon when it is removed', async () => {
     const widget = mountWidget({ avatar: '/a.png' });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     (widget.host as HTMLElement & { avatar: string }).avatar = '/b.png';
     expect(widget.avatar()?.image).toBe('/b.png');
@@ -60,7 +60,7 @@ describe('avatar at the top of the chat, like a video call', () => {
 
   it('shows luzIA as speaking while a reply streams in, and stops when it ends', async () => {
     const widget = mountWidget({ avatar: '/me.png' });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     widget.type('What does she do?');
     await widget.click('Send');
     const reply = await server.nextReply();

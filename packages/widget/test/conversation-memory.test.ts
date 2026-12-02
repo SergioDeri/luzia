@@ -47,12 +47,12 @@ afterEach(() => {
 describe('conversation memory', () => {
   it('restores the conversation when the Visitor moves to another page in the same tab', async () => {
     const first = mountWidget();
-    await first.click('luzIA chat');
+    await first.click('Ask luzIA about me');
     await ask(first, 'What role is Jamie looking for?', 'A senior full-stack role.');
 
     leavePage();
     const next = mountWidget();
-    await next.click('luzIA chat');
+    await next.click('Ask luzIA about me');
 
     expect(next.transcript()).toEqual([
       { role: 'user', text: 'What role is Jamie looking for?' },
@@ -72,7 +72,7 @@ describe('conversation memory', () => {
 
   it('does not keep a half-streamed reply when the Visitor leaves the page mid-reply', async () => {
     const first = mountWidget();
-    await first.click('luzIA chat');
+    await first.click('Ask luzIA about me');
     await ask(first, 'Who is Jamie?', 'A full-stack developer.');
     first.type('Is Jamie available?');
     await first.click('Send');
@@ -80,7 +80,7 @@ describe('conversation memory', () => {
 
     leavePage();
     const next = mountWidget();
-    await next.click('luzIA chat');
+    await next.click('Ask luzIA about me');
 
     expect(next.transcript()).toEqual([
       { role: 'user', text: 'Who is Jamie?' },
@@ -91,12 +91,12 @@ describe('conversation memory', () => {
 
   it('keeps conversations with different luzIA servers apart', async () => {
     const jamie = mountWidget('https://jamie.example.com/api/luzia');
-    await jamie.click('luzIA chat');
+    await jamie.click('Ask luzIA about me');
     await ask(jamie, 'Who is Jamie?', 'A full-stack developer.');
 
     leavePage();
     const other = mountWidget('https://alex.example.com/api/luzia');
-    await other.click('luzIA chat');
+    await other.click('Ask luzIA about me');
     expect(other.transcript()).toEqual([]);
 
     leavePage();
@@ -111,13 +111,13 @@ describe('conversation memory', () => {
     ['a bare value', 'null'],
   ])('starts a fresh conversation when the stored copy is %s', async (_, corrupted) => {
     const first = mountWidget();
-    await first.click('luzIA chat');
+    await first.click('Ask luzIA about me');
     await ask(first, 'Who is Jamie?', 'A full-stack developer.');
     leavePage();
     overwriteSessionStorage(corrupted);
 
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     expect(widget.transcript()).toEqual([]);
 
     widget.type('Hello');
@@ -129,15 +129,15 @@ describe('conversation memory', () => {
 describe('new conversation', () => {
   it('clears the conversation and its stored copy', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     await ask(widget, 'Who is Jamie?', 'A full-stack developer.');
 
-    await widget.click('New conversation');
+    await widget.click('Restart conversation');
     expect(widget.transcript()).toEqual([]);
 
     leavePage();
     const next = mountWidget();
-    await next.click('luzIA chat');
+    await next.click('Ask luzIA about me');
     expect(next.transcript()).toEqual([]);
 
     await ask(next, 'Is Jamie available?', 'From March.');
@@ -146,13 +146,13 @@ describe('new conversation', () => {
 
   it('cancels a reply that is still streaming and lets the Visitor ask straight away', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     widget.type('Who is Jamie?');
     await widget.click('Send');
     const reply = await server.nextReply();
     await reply.push('Jamie is a');
 
-    await widget.click('New conversation');
+    await widget.click('Restart conversation');
     expect(widget.transcript()).toEqual([]);
     expect(server.requests[0]?.cancelled()).toBe(true);
 

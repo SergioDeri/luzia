@@ -10,7 +10,7 @@ async function openWidget(attributes: Record<string, string>) {
   }
   document.body.append(host);
   const widget = visitor(host);
-  await widget.click('luzIA chat');
+  await widget.click('Ask luzIA about me');
   return widget;
 }
 
@@ -70,7 +70,7 @@ describe('conversation limit', () => {
     await ask(widget, 'One more question');
     expect(widget.canSend()).toBe(false);
 
-    await widget.click('New conversation');
+    await widget.click('Restart conversation');
 
     expect(widget.canSend()).toBe(true);
     expect(widget.alert()).toBeNull();

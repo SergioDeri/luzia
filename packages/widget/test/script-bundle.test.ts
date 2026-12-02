@@ -37,7 +37,7 @@ describe('script bundle', () => {
     host.setAttribute('endpoint', 'https://luzia.example.com/api/luzia');
     document.body.append(host);
     const widget = visitor(host);
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     expect(widget.isChatOpen()).toBe(true);
     expect(widget.chatTitle()).toBe('luzIA');
   });

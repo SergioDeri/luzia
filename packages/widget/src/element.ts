@@ -27,7 +27,7 @@ export interface LuziaWidgetConfig {
    */
   suggestedQuestions?: readonly string[];
   /**
-   * `bubble` (default): a floating button in the corner that opens the chat.
+   * `bubble` (default): a floating pill in the corner (see `bubbleLabel`) that opens the chat.
    * `inline`: the chat is rendered inside the element itself, always open,
    * so it can live in a page section.
    */
@@ -42,6 +42,11 @@ export interface LuziaWidgetConfig {
    * Owner's photo, a logo…). Without one, luzIA's own icon is shown.
    */
   avatar?: string;
+  /**
+   * Text on the floating pill that opens the chat (bubble mode), e.g.
+   * `Pregúntale a luzIA sobre mí`. Default: `Ask luzIA about me`.
+   */
+  bubbleLabel?: string;
 }
 
 export type LuziaWidgetMode = 'bubble' | 'inline';
@@ -80,7 +85,10 @@ function lookUpOwner(endpoint: string): Promise<string | null> {
 }
 
 /** How long the speech bubble stays after the mouse leaves it. */
-const SPEECH_AFTER_HOVER_MS = 2_000;
+const SPEECH_AFTER_HOVER_MS = 500;
+
+/** The floating pill's text when the Owner sets none (or an empty one). */
+const DEFAULT_BUBBLE_LABEL = 'Ask luzIA about me';
 
 /** luzIA's own icon, in the accent colours so it follows the Owner's theme. */
 const LUZIA_ICON = `<svg viewBox="0 0 32 32" width="100%" height="100%" focusable="false">
@@ -91,9 +99,20 @@ const LUZIA_ICON = `<svg viewBox="0 0 32 32" width="100%" height="100%" focusabl
 const TEMPLATE = `
   <section class="panel" role="dialog" aria-label="luzIA" hidden>
     <header class="header">
+      <span class="header-icon" aria-hidden="true">${LUZIA_ICON}</span>
       <h2 class="title">luzIA</h2>
-      <button type="button" class="new-conversation">New conversation</button>
-      <button type="button" class="close" aria-label="Close luzIA chat">&times;</button>
+      <button type="button" class="new-conversation" aria-label="Restart conversation">
+        <svg viewBox="0 0 24 24" width="20" height="20" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        <span class="tooltip" aria-hidden="true">Restart conversation</span>
+      </button>
+      <button type="button" class="close" aria-label="Close luzIA chat">
+        <svg viewBox="0 0 24 24" width="20" height="20" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
     </header>
     <div class="stage">
       <span class="avatar" aria-hidden="true"></span>
@@ -108,11 +127,16 @@ const TEMPLATE = `
     <p class="alert" role="alert" hidden></p>
     <form class="composer">
       <textarea name="message" rows="2" aria-label="Message luzIA" placeholder="Ask a question…"></textarea>
-      <button type="submit">Send</button>
+      <button type="submit" class="send" aria-label="Send">
+        <svg viewBox="0 0 24 24" width="18" height="18" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 19V5M5 12l7-7 7 7" />
+        </svg>
+      </button>
     </form>
   </section>
-  <button type="button" class="bubble" aria-label="luzIA chat" aria-expanded="false">
-    <span aria-hidden="true">luzIA</span>
+  <button type="button" class="bubble" aria-label="${DEFAULT_BUBBLE_LABEL}" aria-expanded="false">
+    <span class="bubble-icon" aria-hidden="true">${LUZIA_ICON}</span>
+    <span class="bubble-label" aria-hidden="true"><span class="bubble-text">${DEFAULT_BUBBLE_LABEL}</span></span>
   </button>
 `;
 
@@ -121,7 +145,7 @@ const TEMPLATE = `
  * panel where the Visitor talks to the Agent, or with `mode="inline"` the chat
  * itself, embedded where the element sits. Attributes (see
  * {@link LuziaWidgetConfig}): `endpoint`, `contact`, `greeting`,
- * `suggested-questions` (JSON array of strings), `mode`, `theme` and `avatar`. Each is
+ * `suggested-questions` (JSON array of strings), `mode`, `theme`, `avatar` and `bubble-label`. Each is
  * also a property (`suggestedQuestions` takes an array).
  *
  * State lives in a {@link Conversation}; this element only renders its
@@ -190,8 +214,17 @@ export class LuziaWidgetElement extends BaseElement implements LuziaWidgetConfig
     this.setAttribute('avatar', value);
   }
 
+  /** The floating pill's text; without one (or with an empty one), `Ask luzIA about me`. */
+  get bubbleLabel(): string {
+    return this.getAttribute('bubble-label')?.trim() || DEFAULT_BUBBLE_LABEL;
+  }
+
+  set bubbleLabel(value: string) {
+    this.setAttribute('bubble-label', value);
+  }
+
   static get observedAttributes(): string[] {
-    return ['greeting', 'suggested-questions', 'mode', 'avatar'];
+    return ['greeting', 'suggested-questions', 'mode', 'avatar', 'bubble-label'];
   }
 
   connectedCallback(): void {
@@ -253,7 +286,7 @@ class View {
   readonly #host: HTMLElement;
   /** Stops following the visible area of the screen (see {@link View.#followViewport}). */
   #unfollowViewport: (() => void) | null = null;
-  /** luzIA greets once per conversation: when the chat first shows, and again after "New conversation". */
+  /** luzIA greets once per conversation: when the chat first shows, and again after "Restart conversation". */
   #greeted = false;
   #speechTimer: ReturnType<typeof setTimeout> | undefined;
   /** While the mouse is over the bubble, it stays (the Visitor may be reading or scrolling it). */
@@ -345,6 +378,9 @@ class View {
   /** Applies the Owner's options; called on mount and whenever one changes. */
   configure(options: ViewOptions): void {
     this.#showAvatar(options.avatar.trim());
+    // The visible text is also the button's name, so voice control users can say what they see.
+    this.#bubble.setAttribute('aria-label', options.bubbleLabel);
+    this.#bubble.querySelector('.bubble-text')!.textContent = options.bubbleLabel;
 
     this.#greetingText = this.#ownerName && this.#owner() ? defaultGreeting(this.#ownerName) : options.greeting.trim();
     this.#greeting.textContent = this.#greetingText;

@@ -29,7 +29,7 @@ afterEach(() => {
 describe('greeting said by luzIA', () => {
   it('says the greeting in the speech bubble when the chat opens, then keeps it in the history', async () => {
     const widget = mountWidget({ greeting: 'Hi! Ask me anything about Jamie.' });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.speechBubble()).toBe('Hi! Ask me anything about Jamie.');
     expect(widget.greeting()).toBeNull();
@@ -41,7 +41,7 @@ describe('greeting said by luzIA', () => {
 
   it('greets with a default introduction of luzIA when the Owner sets no greeting', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.speechBubble()).toMatch(/I’m luzIA, an AI agent that answers questions about/);
   });
@@ -49,7 +49,7 @@ describe('greeting said by luzIA', () => {
   it('greets with the Owner’s name when the server shares it', async () => {
     server.answerOwner('Sergio Deri');
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.speechBubble()).toMatch(/I’m luzIA, an AI agent that answers questions about Sergio Deri:/);
     expect(server.ownerRequests).toEqual(['/api/luzia']);
@@ -59,7 +59,7 @@ describe('greeting said by luzIA', () => {
     document.documentElement.lang = 'es';
     server.answerOwner('Sergio Deri');
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.speechBubble()).toMatch(/Soy luzIA, una IA que responde preguntas sobre Sergio Deri:/);
   });
@@ -67,7 +67,7 @@ describe('greeting said by luzIA', () => {
   it('does not ask the server when the Owner wrote their own greeting', async () => {
     server.answerOwner('Sergio Deri');
     const widget = mountWidget({ greeting: 'Hello!' });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.speechBubble()).toBe('Hello!');
     expect(server.ownerRequests).toEqual([]);
@@ -76,14 +76,14 @@ describe('greeting said by luzIA', () => {
   it('greets in Spanish on a Spanish page', async () => {
     document.documentElement.lang = 'es';
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.speechBubble()).toMatch(/Soy luzIA, una IA que responde preguntas sobre/);
   });
 
   it('says nothing when the Owner turns the greeting off with an empty greeting', async () => {
     const widget = mountWidget({ greeting: '' });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.speechBubble()).toBeNull();
     expect(widget.greeting()).toBeNull();
@@ -91,7 +91,7 @@ describe('greeting said by luzIA', () => {
 
   it('greets again when the Visitor starts a new conversation', async () => {
     const widget = mountWidget({ greeting: 'Hello!' });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     await vi.advanceTimersByTimeAsync(12_000);
     widget.type('Is Jamie available?');
     await widget.click('Send');
@@ -100,14 +100,14 @@ describe('greeting said by luzIA', () => {
     await reply.end();
     await vi.advanceTimersByTimeAsync(12_000);
 
-    await widget.click('New conversation');
+    await widget.click('Restart conversation');
 
     expect(widget.speechBubble()).toBe('Hello!');
   });
 
   it('does not greet over a conversation restored after a reload', async () => {
     const first = mountWidget({ greeting: 'Hello!' });
-    await first.click('luzIA chat');
+    await first.click('Ask luzIA about me');
     first.type('Is Jamie available?');
     await first.click('Send');
     const reply = await server.nextReply();
@@ -117,14 +117,14 @@ describe('greeting said by luzIA', () => {
     document.body.replaceChildren();
 
     const again = mountWidget({ greeting: 'Hello!' });
-    await again.click('luzIA chat');
+    await again.click('Ask luzIA about me');
 
     expect(again.speechBubble()).toBeNull();
   });
 
   it('moves the greeting to the history at once when the Visitor asks something', async () => {
     const widget = mountWidget({ greeting: 'Hello!' });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     widget.type('Is Jamie available?');
     await widget.click('Send');
@@ -145,7 +145,7 @@ describe('phone keyboard', () => {
     const viewport = Object.assign(new EventTarget(), { width: 375, height: 667, offsetTop: 0, offsetLeft: 0 });
     vi.stubGlobal('visualViewport', viewport);
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     // The keyboard opens: the visible area shrinks and the page scrolls under it.
     Object.assign(viewport, { height: 380, offsetTop: 120 });

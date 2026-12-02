@@ -26,35 +26,35 @@ afterEach(() => {
 describe('focus management', () => {
   it('moves focus to the message box when the bubble opens the chat', async () => {
     const widget = mountWidget();
-    widget.focus('luzIA chat');
+    widget.focus('Ask luzIA about me');
 
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.focused()).toBe('Message luzIA');
   });
 
   it('returns focus to the bubble when the Visitor closes the chat', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     await widget.click('Close luzIA chat');
 
     expect(widget.isChatOpen()).toBe(false);
-    expect(widget.focused()).toBe('luzIA chat');
+    expect(widget.focused()).toBe('Ask luzIA about me');
   });
 
   it('closes the chat with Escape from anywhere inside it and returns focus to the bubble', async () => {
     const widget = mountWidget({ endpoint: '/api/luzia', 'suggested-questions': '["Is she open to remote work?"]' });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     await widget.press('Escape');
     expect(widget.isChatOpen()).toBe(false);
-    expect(widget.focused()).toBe('luzIA chat');
+    expect(widget.focused()).toBe('Ask luzIA about me');
 
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     widget.focus('Is she open to remote work?');
     await widget.press('Escape');
     expect(widget.isChatOpen()).toBe(false);
-    expect(widget.focused()).toBe('luzIA chat');
+    expect(widget.focused()).toBe('Ask luzIA about me');
   });
 
   it('keeps the inline chat open on Escape and does not steal focus when it mounts', async () => {
@@ -73,7 +73,7 @@ describe('focus management', () => {
 
   it('keeps focus in the message box after sending, so the Visitor can keep typing', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     widget.type('What role is Jamie looking for?');
     widget.focus('Send');
 
@@ -84,7 +84,7 @@ describe('focus management', () => {
 
   it('moves focus to the message box after a suggested question is sent', async () => {
     const widget = mountWidget({ endpoint: '/api/luzia', 'suggested-questions': '["Is she open to remote work?"]' });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     widget.focus('Is she open to remote work?');
 
     await widget.click('Is she open to remote work?');
@@ -99,28 +99,28 @@ describe('roles, names and keyboard operation', () => {
 
   it('exposes the bubble as a toggle that reports whether the chat is expanded', async () => {
     const widget = mountWidget();
-    const bubble = widget.button('luzIA chat');
+    const bubble = widget.button('Ask luzIA about me');
     expect(bubble.getAttribute('aria-expanded')).toBe('false');
 
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     expect(bubble.getAttribute('aria-expanded')).toBe('true');
     expect(widget.chatLabel()).toBe('luzIA');
   });
 
   it('lets a keyboard user reach every control by name, in a sensible order', async () => {
     const widget = mountWidget({ endpoint: '/api/luzia', 'suggested-questions': QUESTIONS });
-    expect(widget.tabOrder()).toEqual(['luzIA chat']);
+    expect(widget.tabOrder()).toEqual(['Ask luzIA about me']);
 
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.tabOrder()).toEqual([
-      'New conversation',
+      'Restart conversation',
       'Close luzIA chat',
       'What role is she looking for?',
       'Is she open to remote work?',
       'Message luzIA',
       'Send',
-      'luzIA chat',
+      'Ask luzIA about me',
     ]);
   });
 
@@ -128,7 +128,7 @@ describe('roles, names and keyboard operation', () => {
     const widget = mountWidget({ endpoint: '/api/luzia', mode: 'inline', 'suggested-questions': QUESTIONS });
 
     expect(widget.tabOrder()).toEqual([
-      'New conversation',
+      'Restart conversation',
       'What role is she looking for?',
       'Is she open to remote work?',
       'Message luzIA',
@@ -138,15 +138,15 @@ describe('roles, names and keyboard operation', () => {
 
   it('starts over from the keyboard and leaves focus in the message box', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     widget.type('What role is Jamie looking for?');
     await widget.pressEnter();
     const reply = await server.nextReply();
     await reply.push('A senior role.');
     await reply.end();
-    widget.focus('New conversation');
+    widget.focus('Restart conversation');
 
-    await widget.click('New conversation');
+    await widget.click('Restart conversation');
 
     expect(widget.transcript()).toEqual([]);
     expect(widget.focused()).toBe('Message luzIA');
@@ -163,7 +163,7 @@ describe('small screens', () => {
 
   it('opens the bubble chat over the whole screen on a phone', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.chatBox()).toMatchObject({ position: 'fixed', top: '0px', left: '0px', width: '375px', height: '667px' });
   });
@@ -171,7 +171,7 @@ describe('small screens', () => {
   it('keeps the floating panel beside the bubble on a wide screen', async () => {
     setViewport(1280, 800);
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
     expect(widget.chatBox().position).not.toBe('fixed');
   });
@@ -184,9 +184,9 @@ describe('small screens', () => {
 
   it('gives every control a tap target of at least 44 by 44 pixels', async () => {
     const widget = mountWidget({ endpoint: '/api/luzia', 'suggested-questions': '["Is she open to remote work?"]' });
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
 
-    for (const name of ['luzIA chat', 'New conversation', 'Close luzIA chat', 'Is she open to remote work?', 'Send']) {
+    for (const name of ['Ask luzIA about me', 'Restart conversation', 'Close luzIA chat', 'Is she open to remote work?', 'Send']) {
       const target = widget.tapTarget(name);
       expect(target.width, name).toBeGreaterThanOrEqual(44);
       expect(target.height, name).toBeGreaterThanOrEqual(44);
@@ -197,7 +197,7 @@ describe('small screens', () => {
 describe('screen reader announcements', () => {
   it('announces the streamed reply once it is complete, not token by token', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     widget.type('What role is Jamie looking for?');
     await widget.pressEnter();
     const reply = await server.nextReply();
@@ -212,7 +212,7 @@ describe('screen reader announcements', () => {
 
   it('announces only the newest reply in a follow-up exchange', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     widget.type('What role is Jamie looking for?');
     await widget.pressEnter();
     const first = await server.nextReply();
@@ -232,7 +232,7 @@ describe('screen reader announcements', () => {
 
   it('does not announce a restored conversation when the widget remounts', async () => {
     const widget = mountWidget();
-    await widget.click('luzIA chat');
+    await widget.click('Ask luzIA about me');
     widget.type('What role is Jamie looking for?');
     await widget.pressEnter();
     const reply = await server.nextReply();
@@ -241,7 +241,7 @@ describe('screen reader announcements', () => {
 
     document.body.replaceChildren();
     const remounted = mountWidget();
-    await remounted.click('luzIA chat');
+    await remounted.click('Ask luzIA about me');
 
     expect(remounted.transcript()).toHaveLength(2);
     expect(remounted.announcement()).toBe('');
