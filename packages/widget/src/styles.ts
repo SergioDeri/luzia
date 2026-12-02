@@ -632,6 +632,8 @@ export const styles = `
     :host([mode='inline']) .panel { height: min(var(--luzia-inline-height), 85vh); }
     .composer { margin-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
     :host(:not([mode='inline'])) .panel { transform-origin: bottom center; }
+    /* The chat fills the screen, so the folded launcher would sit over the send button: the header's close button closes it here. */
+    .bubble[aria-expanded='true'] { display: none; }
     /* Below 16px, mobile browsers zoom the page when the text box gets focus. */
     .composer textarea { font-size: 16px; }
   }
