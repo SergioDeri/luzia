@@ -436,7 +436,7 @@ Origin checks stop other websites from using your server through Visitors' brows
 | `bubble-label` | `bubbleLabel` | `Ask luzIA about me` | Text on the floating pill that opens the chat (in `bubble` mode), e.g. `bubble-label="Pregúntale a luzIA sobre mí"` for a Spanish page. It is also the button's accessible name. An empty value falls back to the default |
 | `avatar` | `avatar` | luzIA's icon | URL of an image shown large at the top of the chat, like a video call, with the conversation below it (your photo, a logo…). It is shown whole, in its own shape (a PNG with a transparent background works best). Beside it, like a name tag, luzIA's state: online, listening while the Visitor types (she leans in a little), thinking before a reply (with dots in her message), replying while it streams in (she glows softly). Replies stream straight into the conversation. Without one, luzIA's own icon is shown, in the theme's accent colours. Its height can be set with `--luzia-avatar-size` |
 | `avatar-speaking` | `avatarSpeaking` | (none) | URL of an animated version of `avatar` (a GIF, animated WebP or APNG), e.g. your picture moving its mouth. It takes the still picture's place while luzIA talks: as she says the greeting and while a reply streams in (not while she thinks), then the still picture comes back. Make it the same size and framing as `avatar` so one turns into the other in place. Visitors who ask for reduced motion keep the still picture. Needs `avatar` |
-| `avatar-waving` | `avatarWaving` | (none) | URL of your hello animation: luzIA peeks out above the closed launcher with it every 25 seconds, for 4 seconds (`bubble` mode only). Without one, or when it can't be loaded, nothing peeks out. See [Hello animation](#hello-animation) |
+| `avatar-waving` | `avatarWaving` | (none) | URL of your hello animation: luzIA peeks out above the closed launcher with it 4 seconds after the page loads and then every 1 minute 45 seconds, for 4 seconds each time (`bubble` mode only). Without one, or when it can't be loaded, nothing peeks out. See [Hello animation](#hello-animation) |
 
 On a phone, the bubble's chat fills the screen. When the on-screen keyboard opens, the chat fits the part of the screen still visible above it and luzIA's picture gets smaller, so the latest messages stay in view.
 
@@ -463,7 +463,7 @@ While the chat is closed, luzIA can peek out above the launcher and say hello wi
 
 `npx luzia init` asks for it too ("Hello animation?", right after the avatar): give a file in your project and it is copied to `public/luzia-hello.<ext>` and added to the widget for you.
 
-**When it shows.** Every 25 seconds while the chat is closed (the first time 25 seconds after the page loads), luzIA is out for 4 seconds: half a second rising, 3 seconds of hello, half a second ducking back down. The animation starts from its first frame each time. Opening the chat cuts a hello short.
+**When it shows.** While the chat is closed, 4 seconds after the page loads and then every 1 minute 45 seconds (counted from the start of one hello to the next), luzIA is out for 4 seconds: half a second rising, 3 seconds of hello, half a second ducking back down. The animation starts from its first frame each time. Opening the chat cuts a hello short.
 
 **When nothing shows.** luzIA never peeks out, and nothing appears in her place, when:
 

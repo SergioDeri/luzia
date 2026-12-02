@@ -99,7 +99,7 @@ function chooseAvatar(context: WizardContext, current: string | undefined): Prom
 
 /**
  * The Owner's hello animation, which luzIA peeks out of the closed launcher
- * with every 25 seconds. Empty means she never peeks out.
+ * with now and then. Empty means she never peeks out.
  */
 function chooseHello(context: WizardContext, current: string | undefined): Promise<string | undefined> {
   context.say(

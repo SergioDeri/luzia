@@ -54,9 +54,10 @@ export interface LuziaWidgetConfig {
    * URL of the Owner's hello animation (waving, nodding…): an animated WebP,
    * GIF, APNG or SVG with a transparent background, about 4 seconds long (half
    * a second still as she rises, 3 of hello, half a second still as she ducks).
-   * While the chat is closed, luzIA peeks out above the launcher with it every
-   * 25 seconds (4 seconds each time), in bubble mode only. Without one, or
-   * when it can't be loaded, nothing peeks out.
+   * While the chat is closed, luzIA peeks out above the launcher with it 4
+   * seconds after the page loads and every 1 minute 45 seconds from then on
+   * (4 seconds each time), in bubble mode only. Without one, or when it can't
+   * be loaded, nothing peeks out.
    */
   avatarWaving?: string;
   /**
@@ -103,10 +104,12 @@ function lookUpOwner(endpoint: string): Promise<string | null> {
 
 /**
  * luzIA peeks out of the closed launcher for 4 seconds (half a second rising, 3 waving, half a
- * second ducking back down), once every 25 seconds (counted from one hello to the next).
+ * second ducking back down): first 4 seconds after the widget loads, then every 1 minute 45
+ * seconds (counted from the start of one hello to the next).
  */
 const PEEK_FOR_MS = 4_000;
-const PEEK_EVERY_MS = 25_000;
+const FIRST_PEEK_AFTER_MS = 4_000;
+const PEEK_EVERY_MS = 105_000;
 
 /** luzIA thinking, in her reply before it starts (decorative: the log is busy meanwhile). */
 const THINKING_DOTS = '<span class="dot" aria-hidden="true"></span>'.repeat(3);
@@ -420,10 +423,12 @@ class View {
       }
     });
 
-    const peeking = setInterval(() => {
-      if (this.#host.isConnected) this.#peek();
-      else clearInterval(peeking);
-    }, PEEK_EVERY_MS);
+    const peekNow = () => {
+      if (!this.#host.isConnected) return;
+      this.#peek();
+      setTimeout(peekNow, PEEK_EVERY_MS);
+    };
+    setTimeout(peekNow, FIRST_PEEK_AFTER_MS);
 
     conversation.subscribe((state) => this.#render(state));
     this.#render(conversation.state);
