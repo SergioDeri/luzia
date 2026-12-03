@@ -1,7 +1,7 @@
 {
   "name": "luzia",
-  "version": "0.2.0",
-  "description": "Run the luzIA command line with npx luzia (setup wizard, Knowledge Base build, evals)",
+  "version": "0.2.1",
+  "description": "Open-source AI agent for developer portfolios. Set it up with npx luzia init. Live example: https://sergioderi.dev",
   "license": "MIT",
   "author": "Sergio Deri <sergio.deri@astrocode.uy>",
   "repository": {

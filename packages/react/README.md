@@ -1,5 +1,7 @@
 # luzia-react
 
+**Live example:** [sergioderi.dev](https://sergioderi.dev), a portfolio running luzIA. Open the chat and ask a question.
+
 A thin React wrapper over [`luzia-widget`](../widget), configured with props.
 
 ```tsx

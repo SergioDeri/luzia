@@ -1,5 +1,7 @@
 # luzia-core
 
+**Live example:** [sergioderi.dev](https://sergioderi.dev), a portfolio running luzIA. Open the chat and ask a question.
+
 The luzIA server handler and Knowledge Base compiler.
 
 ```ts

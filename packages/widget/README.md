@@ -1,5 +1,7 @@
 # luzia-widget
 
+**Live example:** [sergioderi.dev](https://sergioderi.dev), a portfolio running luzIA. Open the chat and ask a question.
+
 The luzIA chat widget: a framework-free `<luzia-widget>` Web Component that Visitors use to chat with the Agent about the Owner. A floating bubble by default, or an inline chat with `mode="inline"`.
 
 On any site, load the self-registering script bundle (a single file, no dependencies):

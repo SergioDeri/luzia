@@ -1,5 +1,7 @@
 # luzia-cli
 
+**Live example:** [sergioderi.dev](https://sergioderi.dev), a portfolio running luzIA. Open the chat and ask a question.
+
 The `luzia` command line.
 
 ```sh
