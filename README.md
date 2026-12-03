@@ -6,7 +6,7 @@ luzIA is an open-source, self-hosted AI agent you embed in your portfolio, so Vi
 
 You are the **Owner**. You write a **Knowledge Base** as files in your own repo: a **Core** file the Agent always sees (summary, contact details, role sought), any number of other markdown files, and optionally your CV as a PDF. You also write **Instructions** that tell the Agent how to handle specific topics, such as salary. A build step compiles the Knowledge Base into one JSON artifact. A small server handler answers chat requests with the LLM provider and API key you choose, and a widget lets Visitors chat with the Agent on your site.
 
-The Agent always presents itself as "luzIA". It speaks about the Owner in the third person, replies in the Visitor's language, only talks about the Owner, and says it doesn't know (and shares the Owner's contact) rather than guessing.
+The Agent always presents itself as "luzIA". It speaks about the Owner in the third person, replies in the Visitor's language, only talks about the Owner, and says it doesn't know rather than guessing. It shares the Owner's contact when it helps (the Visitor asks for it, wants to arrange something, or asks something luzIA can't answer), not in every reply.
 
 | Package | What it is |
 | --- | --- |
@@ -258,7 +258,7 @@ The Knowledge Base is a folder of files (by default `knowledge-base/`, next to `
 
 | File | Role |
 | --- | --- |
-| `core.md` (required) | The **Core**: always given to the Agent in full. Put your summary, contact details and the role you are looking for here. Contact details here are what the Agent shares when it doesn't know an answer. |
+| `core.md` (required) | The **Core**: always given to the Agent in full. Put your summary, contact details and the role you are looking for here. Contact details here are what the Agent shares when a Visitor asks for them, wants to arrange something, or asks something it can't answer. |
 | `instructions.md` (optional) | Your **Instructions**: how the Agent should handle specific topics. They shape behaviour, are not facts, and are never quoted to Visitors. |
 | any other `.md` / `.markdown` | Retrievable content: experience, projects, skills, FAQs. The Agent sees the parts relevant to each question. |
 | `.pdf` files | Your CV (or other documents). Text is extracted at build time and treated like the markdown files. |

@@ -50,6 +50,16 @@ describe("luzIA's principles reach the model", () => {
     expect(blocksEnclosing(system, 'ada@example.com')).toContain('core');
   });
 
+  it('shares contact details only when they help the Visitor, not in every reply', async () => {
+    const { system } = await systemPromptFor();
+
+    expect(system).toMatch(/most replies should not include contact details/i);
+    expect(system).toMatch(/Share them when:[\s\S]*asks how to reach the Owner[\s\S]*can't answer/i);
+    expect(system).toMatch(/Leave them out when:[\s\S]*answered the question[\s\S]*already appear earlier in the conversation/i);
+    // The closing reminder weighs most: it must not ask for them unconditionally.
+    expect(system.slice(system.indexOf('# Remember'))).toMatch(/contact details only when/i);
+  });
+
   it("replies in the Visitor's language, whatever the Knowledge Base's language", async () => {
     const { system } = await systemPromptFor();
 
